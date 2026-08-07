@@ -81,11 +81,11 @@ export function LocationSearchResultsPanel({
       >
         <MapPin className={cn("h-4 w-4 shrink-0 mt-0.5", accent.icon)} />
         <div className="min-w-0 flex-1">
-          <p className="text-sm font-semibold text-foreground leading-snug">
+          <p className="text-flibco-body font-semibold text-foreground leading-snug">
             {primary}
           </p>
           {secondary && secondary !== primary && (
-            <p className="text-xs text-muted-foreground mt-0.5 leading-snug line-clamp-2">
+            <p className="text-flibco-sm text-muted-foreground mt-0.5 leading-snug line-clamp-2">
               {secondary}
             </p>
           )}
@@ -103,7 +103,7 @@ export function LocationSearchResultsPanel({
     >
       {isSide && (
         <div className="flex items-center justify-between px-4 py-3 border-b border-border/60 shrink-0">
-          <span className={cn("text-sm font-bold", accent.label)}>{label}</span>
+          <span className={cn("text-flibco-bold-sm", accent.label)}>{label}</span>
           <button
             type="button"
             onClick={onClose}
@@ -178,7 +178,7 @@ export function LocationSearchResultsPanel({
             )}
           </div>
         ) : searching ? (
-          <div className="py-10 text-center text-sm text-muted-foreground">
+          <div className="py-10 text-center text-flibco-sm text-muted-foreground">
             Searching…
           </div>
         ) : results.length === 0 && query.length > 1 ? (
@@ -186,8 +186,8 @@ export function LocationSearchResultsPanel({
             className={cn(
               "flex flex-col items-center justify-center py-10 px-4 text-center gap-2 min-h-[120px]",
               isSide
-                ? "text-button font-semibold text-sm"
-                : "text-muted-foreground text-sm",
+                ? "text-button font-bold text-flibco-sm"
+                : "text-muted-foreground text-flibco-sm",
             )}
           >
             {isSide ? (
@@ -203,7 +203,7 @@ export function LocationSearchResultsPanel({
             )}
           </div>
         ) : results.length === 0 ? (
-          <div className="py-8 text-center text-sm text-muted-foreground">
+          <div className="py-8 text-center text-flibco-sm text-muted-foreground">
             Start typing an airport, station, or city…
           </div>
         ) : (
@@ -231,7 +231,7 @@ export function LocationSearchResultsPanel({
             type="button"
             onClick={onOpenManual}
             className={cn(
-              "flex items-center gap-2 text-xs font-semibold transition-colors hover:opacity-80",
+              "flex items-center gap-2 text-flibco-sm font-semibold transition-colors hover:opacity-80",
               accent.label,
             )}
           >

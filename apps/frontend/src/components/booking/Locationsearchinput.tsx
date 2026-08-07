@@ -21,10 +21,10 @@ interface LocationSearchInputProps {
   disabled?: boolean;
   open?: boolean;
   onOpenChange?: (open: boolean) => void;
-  /** Shared search state from parent (for side panel layout) */
   searchField?: LocationSearchFieldState;
-  /** Dropdown below input — used on mobile when parent renders side panel on desktop */
   showDropdown?: boolean;
+  compact?: boolean;
+  className?: string;
 }
 
 export function LocationSearchInput({
@@ -38,6 +38,8 @@ export function LocationSearchInput({
   onOpenChange,
   searchField: externalField,
   showDropdown = true,
+  compact = false,
+  className,
 }: LocationSearchInputProps) {
   const internalField = useLocationSearchField(onChange);
   const field = externalField ?? internalField;
@@ -99,9 +101,97 @@ export function LocationSearchInput({
     disabled,
   };
 
+  if (compact) {
+    return (
+      <div className={cn("relative w-full", className)}>
+        <div
+          role="combobox"
+          aria-expanded={open}
+          onClick={() => {
+            if (!disabled) {
+              setOpen(true);
+              inputRef.current?.focus();
+            }
+          }}
+          className={cn(
+            "relative flex items-center gap-3 min-h-[3.375rem] w-full rounded-xl border bg-muted/40 px-4 py-2.5 pr-12",
+            "cursor-text transition-all duration-150",
+            open
+              ? cn("ring-2 ring-offset-0 z-[1]", accent.ring, accent.borderOpen)
+              : "border-input hover:border-primary/25",
+            disabled && "opacity-50 cursor-not-allowed",
+          )}
+        >
+          <MapPin className={cn("h-5 w-5 shrink-0", accent.icon)} />
+
+          <div className="min-w-0 flex-1">
+            {open || !value ? (
+              <>
+                <span className="block text-flibco-sm leading-tight text-muted-foreground">
+                  {label}
+                </span>
+                <input
+                  ref={inputRef}
+                  className="w-full bg-transparent text-flibco-body outline-none placeholder:text-muted-foreground/70 min-w-0 mt-1"
+                  placeholder={placeholder}
+                  value={field.query}
+                  disabled={disabled}
+                  onChange={(e) => {
+                    field.setQuery(e.target.value);
+                    setOpen(true);
+                  }}
+                  onFocus={() => setOpen(true)}
+                  onKeyDown={(e) => {
+                    if (e.key === "Escape") setOpen(false);
+                    if (e.key === "Enter" && field.results.length > 0)
+                      field.handleSelect(field.results[0]);
+                  }}
+                />
+              </>
+            ) : (
+              <>
+                <span className="block text-flibco-sm leading-tight text-muted-foreground">
+                  {label}
+                </span>
+                <span className="block text-flibco-body font-semibold leading-snug mt-1 line-clamp-2">
+                  {value.listTitle ?? `${value.city}, ${value.country}`}
+                </span>
+              </>
+            )}
+          </div>
+
+          {field.searching && (
+            <Loader2 className="h-5 w-5 shrink-0 animate-spin text-muted-foreground" />
+          )}
+          {value && !open && (
+            <button
+              type="button"
+              onClick={handleClear}
+              className="absolute right-12 top-1/2 -translate-y-1/2 rounded-full p-1 hover:bg-muted text-muted-foreground shrink-0"
+            >
+              <X className="h-4 w-4" />
+            </button>
+          )}
+        </div>
+
+        {showDropdown && open && (
+          <div
+            role="listbox"
+            className={cn(
+              "absolute left-0 right-0 z-[200] mt-1 rounded-lg border border-border bg-popover",
+              "shadow-xl overflow-hidden animate-in fade-in-0 zoom-in-95 duration-150",
+            )}
+          >
+            <LocationSearchResultsPanel {...panelProps} layout="dropdown" />
+          </div>
+        )}
+      </div>
+    );
+  }
+
   return (
-    <div className="relative w-full">
-      <label className="block text-[11px] font-semibold uppercase tracking-wider text-muted-foreground mb-1.5">
+    <div className={cn("relative w-full", className)}>
+      <label className="block text-flibco-label text-muted-foreground mb-2">
         {label}
       </label>
 
@@ -115,7 +205,7 @@ export function LocationSearchInput({
           }
         }}
         className={cn(
-          "relative flex items-center gap-2.5 min-h-[2.875rem] w-full rounded-xl border bg-background px-3.5 py-2.5",
+          "relative flex items-center gap-3 min-h-[3.25rem] w-full rounded-xl border bg-background px-4 py-3",
           "cursor-text transition-all duration-150",
           open
             ? cn("ring-2 ring-offset-0", accent.ring, accent.borderOpen)
@@ -128,7 +218,7 @@ export function LocationSearchInput({
         {open || !value ? (
           <input
             ref={inputRef}
-            className="flex-1 bg-transparent text-sm leading-normal outline-none placeholder:text-muted-foreground min-w-0"
+            className="flex-1 bg-transparent text-flibco-body outline-none placeholder:text-muted-foreground min-w-0"
             placeholder={open ? "Airport, station, or city…" : placeholder}
             value={field.query}
             disabled={disabled}
@@ -144,7 +234,7 @@ export function LocationSearchInput({
             }}
           />
         ) : (
-          <span className="flex-1 text-sm truncate">
+          <span className="flex-1 text-flibco-body truncate">
             {value.listTitle ?? `${value.city}, ${value.country}`}
           </span>
         )}

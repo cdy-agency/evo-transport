@@ -1,4 +1,3 @@
-@import url('https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap');
 @import "tailwindcss";
 
 :root {
@@ -130,6 +129,7 @@
   --color-sidebar-ring: var(--sidebar-ring);
   --color-section-alt: var(--section-alt);
   --color-header-bg: var(--header-bg);
+  --font-sans: var(--font-nunito), "Nunito", ui-sans-serif, sans-serif;
 }
 
 @layer base {
@@ -139,12 +139,12 @@
 
   html,
   body {
-    @apply bg-background text-foreground;
+    @apply bg-background text-foreground font-sans;
     overflow-x: hidden;
-  }
-
-  body {
-    overflow-x: hidden;
+    font-size: 14.4px;
+    font-weight: 400;
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
   }
 
   main {
@@ -231,12 +231,6 @@
   height: 0;
 }
 
-body {
-  background: var(--background);
-  color: var(--foreground);
-  font-family: 'Plus Jakarta Sans', sans-serif;
-}
-
 @keyframes spin-slow {
   from {
     transform: rotate(0deg);
@@ -249,6 +243,95 @@ body {
 @layer utilities {
   .animate-spin-slow {
     animation: spin-slow 3s linear infinite;
+  }
+
+  /* Flibco-matched typography (Nunito, 14.4px root) */
+  .text-flibco-nav {
+    font-size: 15px;
+    font-weight: 500;
+    line-height: 1.4;
+  }
+
+  .text-flibco-body {
+    font-size: 16px;
+    font-weight: 400;
+    line-height: 1.5;
+  }
+
+  .text-flibco-label {
+    font-size: 16px;
+    font-weight: 500;
+    line-height: 1.4;
+  }
+
+  .text-flibco-sm {
+    font-size: 14px;
+    font-weight: 400;
+    line-height: 1.45;
+  }
+
+  .text-flibco-bold-sm {
+    font-size: 14px;
+    font-weight: 700;
+    line-height: 1.45;
+  }
+
+  .text-flibco-cta {
+    font-size: 18px;
+    font-weight: 700;
+    line-height: 1.3;
+  }
+
+  .text-flibco-card-title {
+    font-size: clamp(1.875rem, 4vw, 2.375rem);
+    font-weight: 800;
+    line-height: 1.1;
+  }
+
+  .text-flibco-section-title {
+    font-size: clamp(2rem, 5vw, 3rem);
+    font-weight: 800;
+    line-height: 1.15;
+  }
+
+  .text-flibco-section-sub {
+    font-size: 18px;
+    font-weight: 400;
+    line-height: 1.6;
+  }
+
+  /* /booking page — match hero Flibco scale */
+  .booking-page {
+    font-size: 16px;
+    font-weight: 400;
+  }
+
+  .booking-page [data-slot="card-title"] {
+    font-size: 1.375rem;
+    font-weight: 700;
+    line-height: 1.3;
+  }
+
+  .booking-page [data-slot="card-description"] {
+    font-size: 15px;
+    line-height: 1.5;
+  }
+
+  .booking-page [data-slot="label"] {
+    font-size: 16px;
+    font-weight: 500;
+    line-height: 1.4;
+  }
+
+  .booking-page input,
+  .booking-page textarea {
+    font-size: 16px;
+  }
+
+  .booking-page [data-slot="select-trigger"],
+  .booking-page [data-slot="select-value"],
+  .booking-page [data-slot="select-item"] {
+    font-size: 16px;
   }
 }
 

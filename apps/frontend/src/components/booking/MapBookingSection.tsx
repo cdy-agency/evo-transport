@@ -1,12 +1,18 @@
 "use client";
 
-import { useCallback } from "react";
+import { useCallback, useState } from "react";
 import Image from "next/image";
 import { useRouter } from "next/navigation";
 import { motion } from "framer-motion";
 
 import { containerPadding } from "@/lib/constants/layout";
 import { useMapBooking } from "@/hooks/useMapBooking";
+import {
+  createDefaultBookingDraft,
+  isBookingDraftValid,
+  serializeBookingDraft,
+  type BookingDraft,
+} from "@/lib/booking/booking-draft";
 import { MapBookingControls } from "./MapBookingControls";
 import { MapView } from "./Mapview";
 
@@ -18,6 +24,9 @@ import { MapView } from "./Mapview";
  */
 export function MapBookingSection() {
   const router = useRouter();
+  const [tripDraft, setTripDraft] = useState<BookingDraft>(
+    createDefaultBookingDraft,
+  );
 
   const {
     from,
@@ -39,11 +48,18 @@ export function MapBookingSection() {
   const bothSelected = !!(from && to);
   const hasManualEntry = from?.kind === "manual" || to?.kind === "manual";
   const canContinueBooking =
-    bothSelected && !isLoading && (hasManualEntry || !!routeInfo);
-  const currentStep = !from ? 1 : !to ? 2 : 3;
+    bothSelected &&
+    !isLoading &&
+    (hasManualEntry || !!routeInfo) &&
+    isBookingDraftValid(tripDraft);
+
+  const handleClearAll = useCallback(() => {
+    clearRoute();
+    setTripDraft(createDefaultBookingDraft());
+  }, [clearRoute]);
 
   const handleBookNow = useCallback(() => {
-    if (!from || !to) return;
+    if (!from || !to || !isBookingDraftValid(tripDraft)) return;
     const effectiveRoute = routeInfo ?? {
       distance: 0,
       estimatedDuration: "To be confirmed",
@@ -62,11 +78,12 @@ export function MapBookingSection() {
         fromCode: "",
         toCode: "",
         distance: effectiveRoute.distance,
+        ...serializeBookingDraft(tripDraft),
         shuttle: {
           id: "map-booking",
           provider: "EVO Transport",
           vehicleType: "Shuttle",
-          departureTime: "09:00",
+          departureTime: tripDraft.departureTime,
           arrivalTime: "",
           duration: effectiveRoute.estimatedDuration,
           price: effectiveRoute.price,
@@ -79,7 +96,7 @@ export function MapBookingSection() {
     );
 
     router.push("/booking");
-  }, [from, to, routeInfo, router, pricing?.currency]);
+  }, [from, to, routeInfo, router, pricing?.currency, tripDraft]);
 
   return (
     <section
@@ -108,7 +125,7 @@ export function MapBookingSection() {
             initial={{ opacity: 0, y: 20 }}
             animate={{ opacity: 1, y: 0 }}
             transition={{ duration: 0.5, ease: [0.22, 1, 0.36, 1] }}
-            className="lg:col-span-4 xl:col-span-4 relative z-40 overflow-visible"
+            className="lg:col-span-5 xl:col-span-5 relative z-40 overflow-visible w-full max-w-xl lg:max-w-none mx-auto lg:mx-0"
           >
             <MapBookingControls
               from={from}
@@ -121,12 +138,13 @@ export function MapBookingSection() {
               setFrom={setFrom}
               setTo={setTo}
               swapLocations={swapLocations}
-              clearRoute={clearRoute}
               bothSelected={bothSelected}
               hasManualEntry={hasManualEntry}
               canContinueBooking={canContinueBooking}
-              currentStep={currentStep}
+              tripDraft={tripDraft}
+              onTripDraftChange={setTripDraft}
               onBookNow={handleBookNow}
+              onClearAll={handleClearAll}
               className="w-full"
             />
           </motion.div>
@@ -136,7 +154,7 @@ export function MapBookingSection() {
             initial={{ opacity: 0, y: 20 }}
             animate={{ opacity: 1, y: 0 }}
             transition={{ duration: 0.5, delay: 0.08, ease: [0.22, 1, 0.36, 1] }}
-            className="lg:col-span-8 xl:col-span-8 flex flex-col justify-end relative z-10"
+            className="lg:col-span-7 xl:col-span-7 flex flex-col justify-end relative z-10"
           >
             <div
               id="map-booking"

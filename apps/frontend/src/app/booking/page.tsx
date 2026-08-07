@@ -61,20 +61,13 @@ import {
   LongDistanceRequestModal,
 } from "@/components/booking/Longdistancerequestmodal";
 import { Header } from "@/components/landing/Header";
-
-interface SelectedRouteStored {
-  fromLocation: string;
-  toLocation: string;
-  fromCode?: string;
-  fromCity: string;
-  toCity: string;
-  toCode?: string;
-  distance?: number;
-  shuttle: SearchResult;
-}
-
-const MAX_TOTAL_PASSENGERS = 80;
-const MIN_ADULTS = 1;
+import type { SelectedRouteStored } from "@/types/selected-route.types";
+import {
+  hydrateBookingDraft,
+  createDefaultBookingDraft,
+  MAX_TOTAL_PASSENGERS,
+  MIN_ADULTS,
+} from "@/lib/booking/booking-draft";
 
 const ALL_DAY_HOURS = Array.from({ length: 24 }, (_, i) =>
   `${String(i).padStart(2, "0")}:00`,
@@ -100,15 +93,27 @@ function BookingPageInner() {
     typeof window !== "undefined" &&
     !sessionStorage.getItem("selectedRoute");
 
-  const [tripType, setTripType] = useState<"ONE_WAY" | "ROUND_TRIP">("ONE_WAY");
-  const [departureDate, setDepartureDate] = useState<Date>(new Date());
-  const [returnDate, setReturnDate] = useState<Date>(new Date());
-  const [departureTime, setDepartureTime] = useState("09:00");
-  const [returnTime, setReturnTime] = useState("17:00");
+  const [tripType, setTripType] = useState<"ONE_WAY" | "ROUND_TRIP">(
+    createDefaultBookingDraft().tripType,
+  );
+  const [departureDate, setDepartureDate] = useState<Date>(
+    createDefaultBookingDraft().departureDate,
+  );
+  const [returnDate, setReturnDate] = useState<Date>(
+    createDefaultBookingDraft().returnDate,
+  );
+  const [departureTime, setDepartureTime] = useState(
+    createDefaultBookingDraft().departureTime,
+  );
+  const [returnTime, setReturnTime] = useState(
+    createDefaultBookingDraft().returnTime,
+  );
 
-  const [adults, setAdults] = useState(1);
-  const [children, setChildren] = useState(0);
-  const [wheelchairCount, setWheelchairCount] = useState(0);
+  const [adults, setAdults] = useState(createDefaultBookingDraft().adults);
+  const [children, setChildren] = useState(createDefaultBookingDraft().children);
+  const [wheelchairCount, setWheelchairCount] = useState(
+    createDefaultBookingDraft().wheelchairCount,
+  );
 
   const [guestInfo, setGuestInfo] = useState({
     email: "",
@@ -168,8 +173,20 @@ function BookingPageInner() {
         const parsed = JSON.parse(stored) as SelectedRouteStored;
         setTimeout(() => {
           setSelectedRoute(parsed);
-          if (parsed?.shuttle?.departureTime) {
+          const draft = hydrateBookingDraft(parsed);
+          if (draft.tripType) setTripType(draft.tripType);
+          if (draft.departureDate) setDepartureDate(draft.departureDate);
+          if (draft.returnDate) setReturnDate(draft.returnDate);
+          if (draft.departureTime) {
+            setDepartureTime(toHourSlot(draft.departureTime));
+          } else if (parsed.shuttle?.departureTime) {
             setDepartureTime(toHourSlot(parsed.shuttle.departureTime));
+          }
+          if (draft.returnTime) setReturnTime(toHourSlot(draft.returnTime));
+          if (draft.adults != null) setAdults(draft.adults);
+          if (draft.children != null) setChildren(draft.children);
+          if (draft.wheelchairCount != null) {
+            setWheelchairCount(draft.wheelchairCount);
           }
         }, 0);
       } catch {
@@ -321,12 +338,12 @@ function BookingPageInner() {
 
   return (
     <>
-      <div className="min-h-screen bg-muted/30 py-12">
+      <div className="min-h-screen bg-muted/30 py-12 booking-page">
       <Header />
         <div className="container max-w-6xl mx-auto px-4 py-20">
           <Link
             href="/"
-            className="inline-flex items-center text-muted-foreground hover:text-foreground mb-6 transition-colors"
+            className="inline-flex items-center text-flibco-body text-muted-foreground hover:text-foreground mb-6 transition-colors"
           >
             <ArrowLeft className="h-4 w-4 mr-2" />
             Back to search
@@ -341,10 +358,10 @@ function BookingPageInner() {
             >
               <AlertTriangle className="h-5 w-5 text-amber-500 mt-0.5 shrink-0" />
               <div>
-                <p className="font-semibold text-header-bg text-sm">
+                <p className="font-semibold text-header-bg text-flibco-body">
                   Long Distance Route — {routeDistance} km
                 </p>
-                <p className="text-chart-1 text-sm mt-0.5">
+                <p className="text-chart-1 text-flibco-sm mt-0.5">
                   Fill in your details below, then click{" "}
                   <strong>Confirm &amp; Book</strong>. A popup will appear where
                   you can describe your requirements — our team will then
@@ -377,10 +394,10 @@ function BookingPageInner() {
                     <div className="flex-1">
                       <div className="flex justify-between items-start">
                         <div>
-                          <h3 className="font-semibold text-lg">
+                          <h3 className="font-bold text-xl">
                             {shuttle.provider}
                           </h3>
-                          <p className="text-muted-foreground">
+                          <p className="text-flibco-body text-muted-foreground">
                             {shuttle.vehicleType}
                           </p>
                         </div>
@@ -388,10 +405,10 @@ function BookingPageInner() {
                           <div className="text-2xl font-bold text-primary">
                             {perPersonPrice.toLocaleString()} Euro
                           </div>
-                          <div className="text-xs text-muted-foreground">
+                          <div className="text-flibco-sm text-muted-foreground">
                             per person
                             {routeDistance > 0 && pricing && (
-                              <span className="block text-[10px] mt-0.5">
+                              <span className="block text-flibco-sm mt-0.5 opacity-80">
                                 {pricing.season.charAt(0)}
                                 {pricing.season.slice(1).toLowerCase()} rate ·{" "}
                                 {pricing.effectivePricePerKm} EUR/km ·{" "}
@@ -402,7 +419,7 @@ function BookingPageInner() {
                         </div>
                       </div>
 
-                      <div className="flex items-center gap-2 mt-3 text-sm">
+                      <div className="flex items-center gap-2 mt-3 text-flibco-body">
                         <MapPin className="h-4 w-4 text-primary" />
                         <span>{fromLocation}</span>
                         <ChevronRight className="h-4 w-4 text-muted-foreground" />
@@ -411,7 +428,7 @@ function BookingPageInner() {
                       </div>
 
                       {routeDistance > 0 && (
-                        <div className="mt-1.5 flex items-center gap-2 text-xs text-muted-foreground">
+                        <div className="mt-1.5 flex items-center gap-2 text-flibco-sm text-muted-foreground">
                           <span>{routeDistance} km</span>
                           {isLongDistanceRoute && (
                             <span className="inline-flex items-center gap-1 text-amber-600 dark:text-amber-400 font-medium">
@@ -426,7 +443,7 @@ function BookingPageInner() {
                         {shuttle.amenities?.map((amenity: string) => (
                           <span
                             key={amenity}
-                            className="text-xs bg-background px-2 py-1 rounded border border-border"
+                            className="text-flibco-sm bg-background px-2 py-1 rounded border border-border"
                           >
                             {amenity}
                           </span>
@@ -442,7 +459,7 @@ function BookingPageInner() {
                 <CardHeader>
                   <CardTitle className="flex items-center gap-2">
                     {user ? "Contact for this booking" : "Your Information"}
-                    <span className="text-xs bg-destructive/10 text-destructive px-2 py-1 rounded-full">
+                    <span className="text-flibco-sm bg-destructive/10 text-destructive px-2 py-1 rounded-full">
                       Required
                     </span>
                   </CardTitle>
@@ -459,7 +476,7 @@ function BookingPageInner() {
                         <Label
                           htmlFor="email"
                           className={cn(
-                            "text-sm font-medium mb-2 block",
+                            "text-flibco-label mb-2 block",
                             guestErrors.email && "text-destructive",
                           )}
                         >
@@ -481,14 +498,14 @@ function BookingPageInner() {
                               setGuestErrors((p) => ({ ...p, email: "" }));
                             }}
                             className={cn(
-                              "pl-10 h-12",
+                              "pl-10 h-[3.25rem] text-flibco-body",
                               guestErrors.email &&
                                 "border-destructive focus-visible:ring-destructive",
                             )}
                           />
                         </div>
                         {guestErrors.email && (
-                          <p className="text-xs text-destructive mt-1">
+                          <p className="text-flibco-sm text-destructive mt-1">
                             {guestErrors.email}
                           </p>
                         )}
@@ -496,7 +513,7 @@ function BookingPageInner() {
                       <div>
                         <Label
                           htmlFor="name"
-                          className="text-sm font-medium mb-2 block"
+                          className="text-flibco-label mb-2 block"
                         >
                           Full Name (optional)
                         </Label>
@@ -513,7 +530,7 @@ function BookingPageInner() {
                                 name: e.target.value,
                               })
                             }
-                            className="pl-10 h-12"
+                            className="pl-10 h-[3.25rem] text-flibco-body"
                           />
                         </div>
                       </div>
@@ -523,7 +540,7 @@ function BookingPageInner() {
                     <Label
                       htmlFor="phone"
                       className={cn(
-                        "text-sm font-medium mb-2 block",
+                        "text-flibco-label mb-2 block",
                         guestErrors.phone && "text-destructive",
                       )}
                     >
@@ -541,14 +558,14 @@ function BookingPageInner() {
                           setGuestErrors((p) => ({ ...p, phone: "" }));
                         }}
                         className={cn(
-                          "pl-10 h-12",
+                          "pl-10 h-[3.25rem] text-flibco-body",
                           guestErrors.phone &&
                             "border-destructive focus-visible:ring-destructive",
                         )}
                       />
                     </div>
                     {guestErrors.phone && (
-                      <p className="text-xs text-destructive mt-1">
+                      <p className="text-flibco-sm text-destructive mt-1">
                         {guestErrors.phone}
                       </p>
                     )}
@@ -567,7 +584,7 @@ function BookingPageInner() {
                 <CardContent className="space-y-6">
                   {/* Trip type */}
                   <div>
-                    <Label className="text-sm font-medium mb-3 block">
+                    <Label className="text-flibco-label mb-3 block">
                       Trip Type
                     </Label>
                     <div className="flex gap-3">
@@ -575,7 +592,7 @@ function BookingPageInner() {
                         type="button"
                         variant={tripType === "ONE_WAY" ? "default" : "outline"}
                         onClick={() => setTripType("ONE_WAY")}
-                        className="flex-1"
+                        className="flex-1 h-12 text-flibco-body font-semibold"
                       >
                         One Way
                       </Button>
@@ -585,7 +602,7 @@ function BookingPageInner() {
                           tripType === "ROUND_TRIP" ? "default" : "outline"
                         }
                         onClick={() => setTripType("ROUND_TRIP")}
-                        className="flex-1"
+                        className="flex-1 h-12 text-flibco-body font-semibold"
                       >
                         Round Trip
                       </Button>
@@ -595,7 +612,7 @@ function BookingPageInner() {
                   {/* Dates */}
                   <div className="grid md:grid-cols-2 gap-4">
                     <div>
-                      <Label className="text-sm font-medium mb-2 block">
+                      <Label className="text-flibco-label mb-2 block">
                         Departure Date
                       </Label>
                       <Popover>
@@ -603,7 +620,7 @@ function BookingPageInner() {
                           <Button
                             variant="outline"
                             className={cn(
-                              "w-full justify-start text-left font-normal",
+                              "w-full h-12 justify-start text-left font-normal text-flibco-body",
                               !departureDate && "text-muted-foreground",
                             )}
                           >
@@ -631,7 +648,7 @@ function BookingPageInner() {
                     </div>
                     {tripType === "ROUND_TRIP" && (
                       <div>
-                        <Label className="text-sm font-medium mb-2 block">
+                        <Label className="text-flibco-label mb-2 block">
                           Return Date
                         </Label>
                         <Popover>
@@ -639,7 +656,7 @@ function BookingPageInner() {
                             <Button
                               variant="outline"
                               className={cn(
-                                "w-full justify-start text-left font-normal",
+                                "w-full h-12 justify-start text-left font-normal text-flibco-body",
                                 !returnDate && "text-muted-foreground",
                               )}
                             >
@@ -670,14 +687,14 @@ function BookingPageInner() {
                   {/* Times */}
                   <div className="grid md:grid-cols-2 gap-4">
                     <div>
-                      <Label className="text-sm font-medium mb-2 block">
+                      <Label className="text-flibco-label mb-2 block">
                         Departure Time
                       </Label>
                       <Select
                         value={departureTime}
                         onValueChange={setDepartureTime}
                       >
-                        <SelectTrigger className="h-12">
+                        <SelectTrigger className="h-12 text-flibco-body">
                           <Clock className="h-4 w-4 text-primary mr-2" />
                           <SelectValue />
                         </SelectTrigger>
@@ -692,14 +709,14 @@ function BookingPageInner() {
                     </div>
                     {tripType === "ROUND_TRIP" && (
                       <div>
-                        <Label className="text-sm font-medium mb-2 block">
+                        <Label className="text-flibco-label mb-2 block">
                           Return Time
                         </Label>
                         <Select
                           value={returnTime}
                           onValueChange={setReturnTime}
                         >
-                          <SelectTrigger className="h-12">
+                          <SelectTrigger className="h-12 text-flibco-body">
                             <Clock className="h-4 w-4 text-primary mr-2" />
                             <SelectValue />
                           </SelectTrigger>
@@ -717,19 +734,19 @@ function BookingPageInner() {
 
                   {/* Passengers */}
                   <div className="space-y-3">
-                    <Label className="text-sm font-medium block">
+                    <Label className="text-flibco-label block">
                       Passengers
                     </Label>
                     <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
                       <div>
-                        <Label className="text-xs text-muted-foreground">
+                        <Label className="text-flibco-sm text-muted-foreground">
                           Adults
                         </Label>
                         <Select
                           value={adults.toString()}
                           onValueChange={(v) => setAdults(parseInt(v, 10))}
                         >
-                          <SelectTrigger className="h-10 mt-1">
+                          <SelectTrigger className="h-12 mt-1 text-flibco-body">
                             <SelectValue />
                           </SelectTrigger>
                           <SelectContent>
@@ -745,14 +762,14 @@ function BookingPageInner() {
                         </Select>
                       </div>
                       <div>
-                        <Label className="text-xs text-muted-foreground">
+                        <Label className="text-flibco-sm text-muted-foreground">
                           Children
                         </Label>
                         <Select
                           value={children.toString()}
                           onValueChange={(v) => setChildren(parseInt(v, 10))}
                         >
-                          <SelectTrigger className="h-10 mt-1">
+                          <SelectTrigger className="h-12 mt-1 text-flibco-body">
                             <SelectValue />
                           </SelectTrigger>
                           <SelectContent>
@@ -771,8 +788,8 @@ function BookingPageInner() {
                         </Select>
                       </div>
                       <div>
-                        <Label className="text-xs text-muted-foreground flex items-center gap-1">
-                          <Accessibility className="h-3 w-3" /> Wheelchair
+                        <Label className="text-flibco-sm text-muted-foreground flex items-center gap-1">
+                          <Accessibility className="h-3.5 w-3.5" /> Wheelchair
                         </Label>
                         <Select
                           value={clampedWheelchair.toString()}
@@ -782,7 +799,7 @@ function BookingPageInner() {
                             )
                           }
                         >
-                          <SelectTrigger className="h-10 mt-1">
+                          <SelectTrigger className="h-12 mt-1 text-flibco-body">
                             <SelectValue />
                           </SelectTrigger>
                           <SelectContent>
@@ -811,7 +828,7 @@ function BookingPageInner() {
                 </CardHeader>
                 <CardContent className="space-y-4">
                   <div className="space-y-2">
-                    <div className="flex justify-between text-sm">
+                    <div className="flex justify-between text-flibco-body">
                       <span className="text-muted-foreground">Base fare</span>
                       <span>
                         {perPersonPrice.toLocaleString()} Euro ×{" "}
@@ -819,12 +836,12 @@ function BookingPageInner() {
                       </span>
                     </div>
                     {isLongDistanceRoute && (
-                      <p className="text-xs text-amber-600 dark:text-amber-400">
+                      <p className="text-flibco-sm text-amber-600 dark:text-amber-400">
                         * Final price confirmed after team review
                       </p>
                     )}
                     <Separator />
-                    <div className="flex justify-between font-semibold text-lg">
+                    <div className="flex justify-between font-bold text-xl">
                       <span>Total</span>
                       <span className="text-primary">
                         {totalPrice.toLocaleString()} Euro
@@ -832,7 +849,7 @@ function BookingPageInner() {
                     </div>
                   </div>
 
-                  <div className="bg-muted/50 rounded-lg p-4 space-y-2 text-sm">
+                  <div className="bg-muted/50 rounded-lg p-4 space-y-2 text-flibco-body">
                     <div className="flex items-center gap-2">
                       <Bus className="h-4 w-4 text-primary" />
                       <span>
@@ -852,7 +869,7 @@ function BookingPageInner() {
                           ` (${clampedWheelchair} wheelchair)`}
                       </span>
                     </div>
-                    <p className="text-xs text-muted-foreground">
+                    <p className="text-flibco-sm text-muted-foreground">
                       Max {MAX_TOTAL_PASSENGERS} passengers per booking request.
                     </p>
                     {routeDistance > 0 && (
@@ -860,7 +877,7 @@ function BookingPageInner() {
                         <MapPin className="h-4 w-4 text-primary" />
                         <span>{routeDistance} km</span>
                         {isLongDistanceRoute && (
-                          <span className="text-amber-600 dark:text-amber-400 text-xs font-medium">
+                          <span className="text-amber-600 dark:text-amber-400 text-flibco-sm font-medium">
                             Long distance
                           </span>
                         )}
@@ -869,8 +886,8 @@ function BookingPageInner() {
                   </div>
 
                   {isLongDistanceRoute && (
-                    <div className="rounded-lg bg-amber-50 border-amber-200 p-3 text-xs text-chart-3 space-y-1">
-                      <p className="font-semibold">What happens next?</p>
+                    <div className="rounded-lg bg-amber-50 border-amber-200 p-3 text-flibco-sm text-chart-3 space-y-1">
+                      <p className="font-bold">What happens next?</p>
                       <p>1. Click Confirm &amp; Book below</p>
                       <p>2. Describe your requirements in the popup</p>
                       <p>3. Team contacts you (2–4 hrs)</p>
@@ -881,7 +898,7 @@ function BookingPageInner() {
                 <CardFooter>
                   <Button
                     size="lg"
-                    className="w-full h-14 text-lg"
+                    className="w-full h-14 text-flibco-cta font-bold"
                     onClick={handleBooking}
                     disabled={createBooking.isPending}
                   >

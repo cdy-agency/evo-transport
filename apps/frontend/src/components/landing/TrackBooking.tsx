@@ -75,10 +75,10 @@ export function TrackBooking() {
           transition={{ duration: 0.6 }}
           className="text-center mb-10"
         >
-          <h2 className="text-3xl md:text-4xl font-bold text-foreground mb-4">
+          <h2 className="text-flibco-section-title text-foreground mb-4">
             Track Your <span className="text-primary">Booking</span>
           </h2>
-          <p className="text-lg text-muted-foreground max-w-2xl mx-auto">
+          <p className="text-flibco-section-sub text-muted-foreground max-w-2xl mx-auto">
             Enter your booking reference to view your trip details, status, and make changes
           </p>
         </motion.div>
@@ -91,11 +91,11 @@ export function TrackBooking() {
         >
           <Card className="border-2 border-primary/10 shadow-xl overflow-hidden">
             <CardHeader className="bg-linear-to-r from-primary/5 to-transparent border-b border-border">
-              <CardTitle className="flex items-center gap-2 text-xl">
+              <CardTitle className="flex items-center gap-2 text-flibco-body font-bold">
                 <Ticket className="h-5 w-5 text-primary" />
                 Find Your Booking
               </CardTitle>
-              <CardDescription>
+              <CardDescription className="text-flibco-sm">
                 Enter your booking reference (e.g., EVO-20260310-70F27 or REQ-20260317-6A36D)
               </CardDescription>
             </CardHeader>
@@ -103,7 +103,7 @@ export function TrackBooking() {
             <CardContent className="pt-6">
               <div className="flex flex-col md:flex-row gap-4 items-end">
                 <div className="flex-1 space-y-2">
-                  <Label htmlFor="booking-ref" className="text-sm font-medium">
+                  <Label htmlFor="booking-ref" className="text-flibco-label">
                     Booking Reference
                   </Label>
                   <div className="relative">
@@ -119,13 +119,13 @@ export function TrackBooking() {
                       }}
                       onKeyPress={handleKeyPress}
                       className={cn(
-                        "pl-10 h-12 font-mono text-sm",
+                        "pl-10 h-12 font-mono text-flibco-body",
                         searchError && "border-destructive focus-visible:ring-destructive"
                       )}
                     />
                   </div>
                   {searchError && (
-                    <p className="text-xs text-destructive flex items-center gap-1 mt-1">
+                    <p className="text-flibco-sm text-destructive flex items-center gap-1 mt-1">
                       <AlertCircle className="h-3 w-3" />
                       {searchError}
                     </p>
@@ -134,7 +134,7 @@ export function TrackBooking() {
 
                 <Button
                   size="lg"
-                  className="w-full md:w-auto h-12 px-8"
+                  className="w-full md:w-auto h-12 px-8 text-flibco-cta"
                   onClick={handleSearch}
                   disabled={isSearching}
                 >
@@ -151,7 +151,7 @@ export function TrackBooking() {
             </CardContent>
 
             <CardFooter className="bg-muted/30 border-t border-border px-6 py-4">
-              <div className="flex items-center gap-2 text-xs text-muted-foreground">
+              <div className="flex items-center gap-2 text-flibco-sm text-muted-foreground">
                 <AlertCircle className="h-3.5 w-3.5" />
                 <span>You can find your booking reference in your confirmation email</span>
               </div>
