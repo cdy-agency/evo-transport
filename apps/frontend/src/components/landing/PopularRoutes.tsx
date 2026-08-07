@@ -65,7 +65,7 @@ export function PopularRoutes() {
 
   return (
     <>
-      <section id="popular-routes" ref={ref} className="relative py-24 overflow-hidden">
+      <section id="popular-routes" ref={ref} className="relative py-24 overflow-hidden scroll-mt-20">
         {/* Gradient Background using project colors */}
         <div className="absolute inset-0 bg-linear-to-br from-primary/5 via-primary/10 to-primary/5">
           <div className="absolute inset-0 bg-[radial-gradient(ellipse_at_top_right,var(--tw-gradient-stops))] from-primary/20 via-transparent to-transparent" />

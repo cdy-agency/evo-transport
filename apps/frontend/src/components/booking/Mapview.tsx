@@ -14,6 +14,8 @@ interface MapViewProps {
   to: MapLocation | null;
   isGeocoding: boolean;
   onMapClick: (lat: number, lng: number) => void;
+  /** Smaller hero embed — fewer controls, tighter camera padding. */
+  compact?: boolean;
 }
 
 function hasValidCoords(loc: MapLocation | null): loc is MapLocation {
@@ -93,7 +95,7 @@ function createPinElement(
   return wrap;
 }
 
-export function MapView({ from, to, isGeocoding, onMapClick }: MapViewProps) {
+export function MapView({ from, to, isGeocoding, onMapClick, compact = false }: MapViewProps) {
   const containerRef = useRef<HTMLDivElement>(null);
   const mapRef = useRef<mapboxgl.Map | null>(null);
   const fromMarker = useRef<mapboxgl.Marker | null>(null);
@@ -114,18 +116,28 @@ export function MapView({ from, to, isGeocoding, onMapClick }: MapViewProps) {
       minZoom: 2,
       maxZoom: 14,
       projection: { name: 'mercator' },
+      attributionControl: false,
     });
 
     map.addControl(
       new mapboxgl.NavigationControl({ showCompass: false }),
-      "bottom-right",
+      compact ? "top-right" : "bottom-right",
     );
-    map.addControl(
-      new mapboxgl.ScaleControl({ maxWidth: 100, unit: "metric" }),
-      "bottom-left",
-    );
+    if (!compact) {
+      map.addControl(
+        new mapboxgl.ScaleControl({ maxWidth: 100, unit: "metric" }),
+        "bottom-left",
+      );
+    }
 
     map.on('load', () => {
+      containerRef.current
+        ?.querySelector('.mapboxgl-ctrl-attrib')
+        ?.remove();
+      containerRef.current
+        ?.querySelector('.mapboxgl-ctrl-logo')
+        ?.remove();
+
       map.addSource('route', {
         type: 'geojson',
         data: EMPTY_ROUTE,
@@ -154,11 +166,7 @@ export function MapView({ from, to, isGeocoding, onMapClick }: MapViewProps) {
       map.remove();
       mapRef.current = null;
     };
-    return () => {
-      map.remove();
-      mapRef.current = null;
-    };
-  }, []);
+  }, [compact]);
 
   useEffect(() => {
     const map = mapRef.current;
@@ -214,7 +222,11 @@ export function MapView({ from, to, isGeocoding, onMapClick }: MapViewProps) {
         const bounds = new mapboxgl.LngLatBounds()
           .extend([from.longitude, from.latitude])
           .extend([to.longitude, to.latitude]);
-        map.fitBounds(bounds, { padding: 80, maxZoom: 10, duration: 800 });
+        map.fitBounds(bounds, {
+          padding: compact ? 36 : 80,
+          maxZoom: compact ? 9 : 10,
+          duration: 800,
+        });
         return;
       }
 
@@ -250,7 +262,7 @@ export function MapView({ from, to, isGeocoding, onMapClick }: MapViewProps) {
 
     if (map.isStyleLoaded()) updateRouteAndCamera();
     else map.once('load', updateRouteAndCamera);
-  }, [from, to]);
+  }, [from, to, compact]);
 
   return (
     <div className="absolute inset-0">

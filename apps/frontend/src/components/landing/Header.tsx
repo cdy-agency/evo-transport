@@ -11,7 +11,7 @@ import {
   ChevronDown,
   LayoutDashboard,
   LogOut,
-  Map,
+  Home,
   Navigation,
 } from "lucide-react";
 import { useAuth } from "@/lib/auth/auth-context";
@@ -19,7 +19,7 @@ import { UserRole } from "@/types/enum";
 import Image from "next/image";
 
 const NAV_LINKS = [
-  { href: "#map-booking", label: "Map", id: "map-booking", icon: Map },
+  { href: "#home", label: "Home", id: "home", icon: Home },
   {
     href: "#track-booking",
     label: "Track Booking",
@@ -27,6 +27,16 @@ const NAV_LINKS = [
     icon: Navigation,
   },
 ];
+
+const HEADER_OFFSET = 80;
+
+function scrollToSection(id: string) {
+  const el = document.getElementById(id);
+  if (!el) return;
+  const top =
+    el.getBoundingClientRect().top + window.scrollY - HEADER_OFFSET;
+  window.scrollTo({ top, behavior: "smooth" });
+}
 
 export function Header() {
   const [scrolled, setScrolled] = useState(false);
@@ -44,35 +54,25 @@ export function Header() {
     return () => window.removeEventListener("scroll", onScroll);
   }, []);
 
-  // ── Active section via IntersectionObserver 
+  // ── Active section via IntersectionObserver
   useEffect(() => {
-    const sections = NAV_LINKS.map((l) => l.id).filter((id) => id !== "home");
     const observers: IntersectionObserver[] = [];
 
-    sections.forEach((id) => {
+    NAV_LINKS.forEach(({ id }) => {
       const el = document.getElementById(id);
       if (!el) return;
       const obs = new IntersectionObserver(
         ([entry]) => {
           if (entry.isIntersecting) setActiveSection(id);
         },
-        { threshold: 0.35 },
+        {
+          threshold: 0.15,
+          rootMargin: `-${HEADER_OFFSET}px 0px -55% 0px`,
+        },
       );
       obs.observe(el);
       observers.push(obs);
     });
-
-    // Default to "home" when nothing else intersects
-    const topObs = new IntersectionObserver(
-      ([entry]) => {
-        if (entry.isIntersecting) setActiveSection("home");
-      },
-      { threshold: 0.1 },
-    );
-    const heroEl =
-      document.getElementById("home") || document.querySelector("section");
-    if (heroEl) topObs.observe(heroEl);
-    observers.push(topObs);
 
     return () => observers.forEach((o) => o.disconnect());
   }, []);
@@ -94,10 +94,15 @@ export function Header() {
     };
   }, [mobileOpen]);
 
-  const handleNavClick = useCallback((id: string) => {
-    setActiveSection(id);
-    setMobileOpen(false);
-  }, []);
+  const handleNavClick = useCallback(
+    (e: React.MouseEvent<HTMLAnchorElement>, id: string) => {
+      e.preventDefault();
+      scrollToSection(id);
+      setActiveSection(id);
+      setMobileOpen(false);
+    },
+    [],
+  );
 
   const initials = user
     ? (
@@ -123,7 +128,13 @@ export function Header() {
             {/* ── Logo ── */}
             <Link
               href="/"
-              onClick={() => handleNavClick("home")}
+              onClick={(e) => {
+                if (window.location.pathname === "/") {
+                  e.preventDefault();
+                  scrollToSection("home");
+                  setActiveSection("home");
+                }
+              }}
               className="relative shrink-0 group"
             >
               <Image
@@ -144,7 +155,7 @@ export function Header() {
                   <Link
                     key={link.id}
                     href={link.href}
-                    onClick={() => handleNavClick(link.id)}
+                    onClick={(e) => handleNavClick(e, link.id)}
                     className={cn(
                       "relative px-4 py-2 text-sm font-medium rounded-full transition-all duration-200",
                       "outline-none focus-visible:ring-2 focus-visible:ring-primary/50",
@@ -399,7 +410,7 @@ export function Header() {
                     >
                       <Link
                         href={link.href}
-                        onClick={() => handleNavClick(link.id)}
+                        onClick={(e) => handleNavClick(e, link.id)}
                         className={cn(
                           "flex items-center gap-3 px-4 py-3 rounded-xl text-sm font-medium transition-all duration-200",
                           isActive
