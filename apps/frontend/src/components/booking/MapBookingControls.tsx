@@ -206,7 +206,7 @@ export function MapBookingControls({
         <div className="shrink-0 px-5 pb-5 pt-2">
           <Button
             variant="default"
-            className="w-full h-[3.25rem] rounded-full text-[19px] font-bold gap-2 shadow-none
+            className="w-full h-[3.5rem] rounded-full text-flibco-cta font-bold gap-2 shadow-none
                        bg-button text-black hover:bg-button/85"
             onClick={onBookNow}
             disabled={!canContinueBooking}

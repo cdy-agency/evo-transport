@@ -394,7 +394,7 @@ function BookingPageInner() {
                     <div className="flex-1">
                       <div className="flex justify-between items-start">
                         <div>
-                          <h3 className="font-bold text-xl">
+                          <h3 className="font-bold text-2xl">
                             {shuttle.provider}
                           </h3>
                           <p className="text-flibco-body text-muted-foreground">
@@ -498,7 +498,7 @@ function BookingPageInner() {
                               setGuestErrors((p) => ({ ...p, email: "" }));
                             }}
                             className={cn(
-                              "pl-10 h-[3.25rem] text-flibco-body",
+                              "pl-10 h-14 text-flibco-body",
                               guestErrors.email &&
                                 "border-destructive focus-visible:ring-destructive",
                             )}
@@ -530,7 +530,7 @@ function BookingPageInner() {
                                 name: e.target.value,
                               })
                             }
-                            className="pl-10 h-[3.25rem] text-flibco-body"
+                            className="pl-10 h-14 text-flibco-body"
                           />
                         </div>
                       </div>
@@ -558,7 +558,7 @@ function BookingPageInner() {
                           setGuestErrors((p) => ({ ...p, phone: "" }));
                         }}
                         className={cn(
-                          "pl-10 h-[3.25rem] text-flibco-body",
+                          "pl-10 h-14 text-flibco-body",
                           guestErrors.phone &&
                             "border-destructive focus-visible:ring-destructive",
                         )}
@@ -592,7 +592,7 @@ function BookingPageInner() {
                         type="button"
                         variant={tripType === "ONE_WAY" ? "default" : "outline"}
                         onClick={() => setTripType("ONE_WAY")}
-                        className="flex-1 h-12 text-flibco-body font-semibold"
+                        className="flex-1 h-14 text-flibco-body font-semibold"
                       >
                         One Way
                       </Button>
@@ -602,7 +602,7 @@ function BookingPageInner() {
                           tripType === "ROUND_TRIP" ? "default" : "outline"
                         }
                         onClick={() => setTripType("ROUND_TRIP")}
-                        className="flex-1 h-12 text-flibco-body font-semibold"
+                        className="flex-1 h-14 text-flibco-body font-semibold"
                       >
                         Round Trip
                       </Button>
@@ -620,7 +620,7 @@ function BookingPageInner() {
                           <Button
                             variant="outline"
                             className={cn(
-                              "w-full h-12 justify-start text-left font-normal text-flibco-body",
+                              "w-full h-14 justify-start text-left font-normal text-flibco-body",
                               !departureDate && "text-muted-foreground",
                             )}
                           >
@@ -656,7 +656,7 @@ function BookingPageInner() {
                             <Button
                               variant="outline"
                               className={cn(
-                                "w-full h-12 justify-start text-left font-normal text-flibco-body",
+                                "w-full h-14 justify-start text-left font-normal text-flibco-body",
                                 !returnDate && "text-muted-foreground",
                               )}
                             >
@@ -694,7 +694,7 @@ function BookingPageInner() {
                         value={departureTime}
                         onValueChange={setDepartureTime}
                       >
-                        <SelectTrigger className="h-12 text-flibco-body">
+                        <SelectTrigger className="h-14 text-flibco-body">
                           <Clock className="h-4 w-4 text-primary mr-2" />
                           <SelectValue />
                         </SelectTrigger>
@@ -716,7 +716,7 @@ function BookingPageInner() {
                           value={returnTime}
                           onValueChange={setReturnTime}
                         >
-                          <SelectTrigger className="h-12 text-flibco-body">
+                          <SelectTrigger className="h-14 text-flibco-body">
                             <Clock className="h-4 w-4 text-primary mr-2" />
                             <SelectValue />
                           </SelectTrigger>
@@ -746,7 +746,7 @@ function BookingPageInner() {
                           value={adults.toString()}
                           onValueChange={(v) => setAdults(parseInt(v, 10))}
                         >
-                          <SelectTrigger className="h-12 mt-1 text-flibco-body">
+                          <SelectTrigger className="h-14 mt-1 text-flibco-body">
                             <SelectValue />
                           </SelectTrigger>
                           <SelectContent>
@@ -769,7 +769,7 @@ function BookingPageInner() {
                           value={children.toString()}
                           onValueChange={(v) => setChildren(parseInt(v, 10))}
                         >
-                          <SelectTrigger className="h-12 mt-1 text-flibco-body">
+                          <SelectTrigger className="h-14 mt-1 text-flibco-body">
                             <SelectValue />
                           </SelectTrigger>
                           <SelectContent>
@@ -799,7 +799,7 @@ function BookingPageInner() {
                             )
                           }
                         >
-                          <SelectTrigger className="h-12 mt-1 text-flibco-body">
+                          <SelectTrigger className="h-14 mt-1 text-flibco-body">
                             <SelectValue />
                           </SelectTrigger>
                           <SelectContent>
@@ -841,7 +841,7 @@ function BookingPageInner() {
                       </p>
                     )}
                     <Separator />
-                    <div className="flex justify-between font-bold text-xl">
+                    <div className="flex justify-between font-bold text-2xl">
                       <span>Total</span>
                       <span className="text-primary">
                         {totalPrice.toLocaleString()} Euro
@@ -898,7 +898,7 @@ function BookingPageInner() {
                 <CardFooter>
                   <Button
                     size="lg"
-                    className="w-full h-14 text-flibco-cta font-bold"
+                    className="w-full h-16 text-flibco-cta font-bold"
                     onClick={handleBooking}
                     disabled={createBooking.isPending}
                   >

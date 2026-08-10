@@ -116,7 +116,7 @@ export function MapBookingSection() {
       </div>
 
       <div
-        className={`relative z-10 mx-auto max-w-7xl w-full h-full min-h-dvh lg:min-h-0 flex flex-col ${containerPadding.default} pt-16 sm:pt-[4.25rem] pb-5 sm:pb-8`}
+        className={`relative z-10 mx-auto max-w-7xl w-full h-full min-h-dvh lg:min-h-0 flex flex-col ${containerPadding.default} pt-20 sm:pt-24 lg:pt-24 pb-8 sm:pb-10 lg:pb-12`}
       >
         <div className="flex-1 min-h-0 flex flex-col justify-end">
         <div className="flex-1 min-h-0 grid grid-cols-1 lg:grid-cols-12 gap-4 sm:gap-5 lg:gap-6 lg:items-end overflow-visible">
@@ -125,7 +125,7 @@ export function MapBookingSection() {
             initial={{ opacity: 0, y: 20 }}
             animate={{ opacity: 1, y: 0 }}
             transition={{ duration: 0.5, ease: [0.22, 1, 0.36, 1] }}
-            className="lg:col-span-5 xl:col-span-5 relative z-40 overflow-visible w-full max-w-xl lg:max-w-none mx-auto lg:mx-0"
+            className="lg:col-span-4 xl:col-span-4 relative z-40 overflow-visible w-full max-w-md lg:max-w-92 xl:max-w-96 mx-auto lg:mx-0"
           >
             <MapBookingControls
               from={from}
@@ -154,7 +154,7 @@ export function MapBookingSection() {
             initial={{ opacity: 0, y: 20 }}
             animate={{ opacity: 1, y: 0 }}
             transition={{ duration: 0.5, delay: 0.08, ease: [0.22, 1, 0.36, 1] }}
-            className="lg:col-span-7 xl:col-span-7 flex flex-col justify-end relative z-10"
+            className="lg:col-span-8 xl:col-span-8 flex flex-col justify-end relative z-10"
           >
             <div
               id="map-booking"

@@ -28,7 +28,7 @@ const NAV_LINKS = [
   },
 ];
 
-const HEADER_OFFSET = 80;
+const HEADER_OFFSET = 72;
 
 function scrollToSection(id: string) {
   const el = document.getElementById(id);
@@ -117,14 +117,14 @@ export function Header() {
         animate={{ y: 0, opacity: 1 }}
         transition={{ duration: 0.5, ease: [0.22, 1, 0.36, 1] }}
         className={cn(
-          "fixed top-0 left-0 right-0 z-50 transition-all duration-500 py-5",
+          "fixed top-0 left-0 right-0 z-50 transition-all duration-500 py-1 md:py-2",
           scrolled
-            ? "bg-primary backdrop-blur-xl shadow-sm border-b border-border py-1 md:py-5"
-            : "bg-primary backdrop-blur-xl shadow-sm border-b border-border py-1 md:py-5",
+            ? "bg-primary backdrop-blur-xl shadow-sm border-b border-border"
+            : "bg-primary backdrop-blur-xl shadow-sm border-b border-border",
         )}
       >
         <div className={`mx-auto max-w-7xl ${containerPadding.default}`}>
-          <div className="flex h-16 items-center justify-between gap-4">
+          <div className="flex h-14 items-center justify-between gap-4">
             {/* ── Logo ── */}
             <Link
               href="/"
@@ -263,7 +263,7 @@ export function Header() {
                         >
                           {/* User info */}
                           <div className="px-4 py-3 border-b border-border">
-                            <p className="text-sm font-semibold text-foreground truncate">
+                            <p className="text-flibco-body font-semibold text-foreground truncate">
                               {user.fullName ||
                                 `${user.firstName ?? ""} ${user.lastName ?? ""}`.trim() ||
                                 "User"}
@@ -286,7 +286,7 @@ export function Header() {
                               key={href}
                               href={href}
                               onClick={() => setUserMenuOpen(false)}
-                              className="flex items-center gap-3 px-4 py-2.5 text-sm text-foreground
+                              className="flex items-center gap-3 px-4 py-2.5 text-flibco-body text-foreground
                                          hover:bg-muted transition-colors"
                             >
                               <Icon className="h-4 w-4 text-muted-foreground" />
@@ -300,7 +300,7 @@ export function Header() {
                               setUserMenuOpen(false);
                               logout?.();
                             }}
-                            className="w-full flex items-center gap-3 px-4 py-2.5 text-sm
+                            className="w-full flex items-center gap-3 px-4 py-2.5 text-flibco-body
                                        text-destructive hover:bg-destructive/5 transition-colors"
                           >
                             <LogOut className="h-4 w-4" />
@@ -447,12 +447,12 @@ export function Header() {
                     <div className="flex items-center gap-3 px-4 py-3 bg-muted/50 rounded-xl mb-2">
                       <span
                         className="w-9 h-9 rounded-full bg-primary text-primary-foreground
-                                       flex items-center justify-center text-sm font-bold shrink-0"
+                                       flex items-center justify-center text-flibco-sm font-bold shrink-0"
                       >
                         {initials}
                       </span>
                       <div className="min-w-0">
-                        <p className="text-sm font-semibold text-foreground truncate">
+                        <p className="text-flibco-body font-semibold text-foreground truncate">
                           {user.fullName ||
                             `${user.firstName ?? ""} ${user.lastName ?? ""}`.trim() ||
                             "User"}
@@ -475,7 +475,7 @@ export function Header() {
                         key={href}
                         href={href}
                         onClick={() => setMobileOpen(false)}
-                        className="flex items-center gap-3 px-4 py-3 rounded-xl text-sm font-medium
+                        className="flex items-center gap-3 px-4 py-3 rounded-xl text-flibco-body font-medium
                                    text-foreground/70 hover:bg-muted hover:text-foreground transition-colors"
                       >
                         <Icon className="h-4 w-4 text-muted-foreground shrink-0" />
@@ -488,7 +488,7 @@ export function Header() {
                         setMobileOpen(false);
                         logout?.();
                       }}
-                      className="w-full flex items-center gap-3 px-4 py-3 rounded-xl text-sm font-medium
+                      className="w-full flex items-center gap-3 px-4 py-3 rounded-xl text-flibco-body font-medium
                                  text-destructive hover:bg-destructive/5 transition-colors"
                     >
                       <LogOut className="h-4 w-4 shrink-0" />

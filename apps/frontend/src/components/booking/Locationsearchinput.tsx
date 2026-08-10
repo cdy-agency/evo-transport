@@ -114,7 +114,7 @@ export function LocationSearchInput({
             }
           }}
           className={cn(
-            "relative flex items-center gap-3 min-h-[3.375rem] w-full rounded-xl border bg-muted/40 px-4 py-2.5 pr-12",
+            "relative flex items-center gap-3 min-h-[3.625rem] w-full rounded-xl border bg-muted/40 px-4 py-3 pr-12",
             "cursor-text transition-all duration-150",
             open
               ? cn("ring-2 ring-offset-0 z-[1]", accent.ring, accent.borderOpen)

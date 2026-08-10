@@ -32,7 +32,7 @@ type HeroTripDetailsProps = {
 };
 
 const fieldClass =
-  "relative flex w-full items-center gap-3 min-h-[3.375rem] rounded-xl border border-input bg-muted/40 px-4 py-2.5 text-left transition-colors hover:border-primary/25";
+  "relative flex w-full items-center gap-3 min-h-[3.625rem] rounded-xl border border-input bg-muted/40 px-4 py-3 text-left transition-colors hover:border-primary/25";
 
 function DateField({
   label,

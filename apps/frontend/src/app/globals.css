@@ -141,7 +141,7 @@
   body {
     @apply bg-background text-foreground font-sans;
     overflow-x: hidden;
-    font-size: 14.4px;
+    font-size: 16px;
     font-weight: 400;
     -webkit-font-smoothing: antialiased;
     -moz-osx-font-smoothing: grayscale;
@@ -245,93 +245,93 @@
     animation: spin-slow 3s linear infinite;
   }
 
-  /* Flibco-matched typography (Nunito, 14.4px root) */
+  /* Flibco-matched typography — scaled up for readability */
   .text-flibco-nav {
-    font-size: 15px;
+    font-size: 17px;
     font-weight: 500;
     line-height: 1.4;
   }
 
   .text-flibco-body {
-    font-size: 16px;
+    font-size: 18px;
     font-weight: 400;
     line-height: 1.5;
   }
 
   .text-flibco-label {
-    font-size: 16px;
+    font-size: 18px;
     font-weight: 500;
     line-height: 1.4;
   }
 
   .text-flibco-sm {
-    font-size: 14px;
+    font-size: 16px;
     font-weight: 400;
     line-height: 1.45;
   }
 
   .text-flibco-bold-sm {
-    font-size: 14px;
+    font-size: 16px;
     font-weight: 700;
     line-height: 1.45;
   }
 
   .text-flibco-cta {
-    font-size: 18px;
+    font-size: 20px;
     font-weight: 700;
     line-height: 1.3;
   }
 
   .text-flibco-card-title {
-    font-size: clamp(1.875rem, 4vw, 2.375rem);
+    font-size: clamp(2rem, 4.5vw, 2.625rem);
     font-weight: 800;
     line-height: 1.1;
   }
 
   .text-flibco-section-title {
-    font-size: clamp(2rem, 5vw, 3rem);
+    font-size: clamp(2.25rem, 5.5vw, 3.25rem);
     font-weight: 800;
     line-height: 1.15;
   }
 
   .text-flibco-section-sub {
-    font-size: 18px;
+    font-size: 20px;
     font-weight: 400;
     line-height: 1.6;
   }
 
-  /* /booking page — match hero Flibco scale */
+  /* /booking page */
   .booking-page {
-    font-size: 16px;
+    font-size: 18px;
     font-weight: 400;
   }
 
   .booking-page [data-slot="card-title"] {
-    font-size: 1.375rem;
+    font-size: 1.5rem;
     font-weight: 700;
     line-height: 1.3;
   }
 
   .booking-page [data-slot="card-description"] {
-    font-size: 15px;
+    font-size: 17px;
     line-height: 1.5;
   }
 
   .booking-page [data-slot="label"] {
-    font-size: 16px;
+    font-size: 18px;
     font-weight: 500;
     line-height: 1.4;
   }
 
   .booking-page input,
   .booking-page textarea {
-    font-size: 16px;
+    font-size: 18px;
   }
 
   .booking-page [data-slot="select-trigger"],
   .booking-page [data-slot="select-value"],
   .booking-page [data-slot="select-item"] {
-    font-size: 16px;
+    font-size: 18px;
   }
 }
 
