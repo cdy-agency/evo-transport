@@ -1,6 +1,6 @@
 'use client';
 
-import { useEffect, useRef } from 'react';
+import { useEffect, useRef, useCallback } from 'react';
 import mapboxgl from 'mapbox-gl';
 import { Loader2 } from 'lucide-react';
 import type { MapLocation } from '@/hooks/useMapBooking';
@@ -32,35 +32,161 @@ const EMPTY_ROUTE: GeoJSON.Feature<GeoJSON.LineString> = {
   properties: {},
 };
 
-function buildArc(a: MapLocation, b: MapLocation): GeoJSON.Feature<GeoJSON.LineString> {
-  const dy = b.latitude - a.latitude;
-  const dx = b.longitude - a.longitude;
-  const dist = Math.hypot(dx, dy);
-  if (dist < 1e-10) {
-    return {
-      type: 'Feature',
-      geometry: { type: 'LineString', coordinates: [[a.longitude, a.latitude]] },
-      properties: {},
+/** Minimum span (~2 km) so same/nearby stops still draw a visible segment. */
+const MIN_ROUTE_SPAN_DEG = 0.018;
+
+async function fetchDrivingRoute(
+  from: MapLocation,
+  to: MapLocation,
+  token: string,
+): Promise<GeoJSON.Feature<GeoJSON.LineString> | null> {
+  if (!token) return null;
+
+  const coords = `${from.longitude},${from.latitude};${to.longitude},${to.latitude}`;
+  const url =
+    `https://api.mapbox.com/directions/v5/mapbox/driving/${coords}` +
+    `?geometries=geojson&overview=full&access_token=${token}`;
+
+  try {
+    const res = await fetch(url);
+    if (!res.ok) return null;
+    const data = (await res.json()) as {
+      routes?: { geometry?: GeoJSON.LineString }[];
     };
+    const geometry = data.routes?.[0]?.geometry;
+    if (!geometry || geometry.type !== 'LineString') return null;
+    return { type: 'Feature', geometry, properties: {} };
+  } catch {
+    return null;
   }
-  const offset = dist * 0.25;
-  const midLat = (a.latitude + b.latitude) / 2 - (dx * offset) / dist;
-  const midLng = (a.longitude + b.longitude) / 2 + (dy * offset) / dist;
-  const steps  = 80;
+}
+
+function buildArc(a: MapLocation, b: MapLocation): GeoJSON.Feature<GeoJSON.LineString> {
+  let dy = b.latitude - a.latitude;
+  let dx = b.longitude - a.longitude;
+  const dist = Math.hypot(dx, dy);
+
+  if (dist < MIN_ROUTE_SPAN_DEG) {
+    const scale = MIN_ROUTE_SPAN_DEG / Math.max(dist, 1e-12);
+    dx *= scale;
+    dy *= scale;
+  }
+
+  const offset = Math.max(dist, MIN_ROUTE_SPAN_DEG) * 0.25;
+  const span = Math.hypot(dx, dy) || MIN_ROUTE_SPAN_DEG;
+  const midLat = (a.latitude + b.latitude) / 2 - (dx * offset) / span;
+  const midLng = (a.longitude + b.longitude) / 2 + (dy * offset) / span;
+  const steps = 80;
   const coords: [number, number][] = [];
   for (let i = 0; i <= steps; i++) {
-    const t = i / steps,
-      t1 = 1 - t;
+    const t = i / steps;
+    const t1 = 1 - t;
     coords.push([
       t1 * t1 * a.longitude + 2 * t1 * t * midLng + t * t * b.longitude,
       t1 * t1 * a.latitude + 2 * t1 * t * midLat + t * t * b.latitude,
     ]);
   }
   return {
-    type: "Feature",
-    geometry: { type: "LineString", coordinates: coords },
+    type: 'Feature',
+    geometry: { type: 'LineString', coordinates: coords },
     properties: {},
   };
+}
+
+function findLabelAnchorLayer(map: mapboxgl.Map): string | undefined {
+  const layers = map.getStyle()?.layers ?? [];
+  for (const layer of layers) {
+    if (layer.type === 'symbol') return layer.id;
+  }
+  return undefined;
+}
+
+function ensureRouteLayers(map: mapboxgl.Map, compact: boolean) {
+  if (!map.isStyleLoaded()) return false;
+
+  try {
+    if (!map.getSource('route')) {
+      map.addSource('route', { type: 'geojson', data: EMPTY_ROUTE });
+    }
+
+    const beforeId = findLabelAnchorLayer(map);
+    const glowWidth = compact ? 12 : 8;
+    const lineWidth = compact ? 4 : 2.5;
+
+    if (!map.getLayer('route-glow')) {
+      map.addLayer(
+        {
+          id: 'route-glow',
+          type: 'line',
+          source: 'route',
+          layout: {
+            'line-cap': 'round',
+            'line-join': 'round',
+          },
+          paint: {
+            'line-color': compact ? '#7fe284' : '#3b82f6',
+            'line-width': glowWidth,
+            'line-opacity': 0.25,
+          },
+        },
+        beforeId,
+      );
+    }
+
+    if (!map.getLayer('route-line')) {
+      map.addLayer(
+        {
+          id: 'route-line',
+          type: 'line',
+          source: 'route',
+          layout: {
+            'line-cap': 'round',
+            'line-join': 'round',
+          },
+          paint: {
+            'line-color': compact ? '#15803d' : '#1d4ed8',
+            'line-width': lineWidth,
+            'line-opacity': 0.95,
+          },
+        },
+        beforeId,
+      );
+    }
+
+    return true;
+  } catch (err) {
+    console.error('Failed to add route layers:', err);
+    return false;
+  }
+}
+
+function focusCamera(
+  map: mapboxgl.Map,
+  from: MapLocation,
+  to: MapLocation,
+  compact: boolean,
+) {
+  const sameStop =
+    Math.abs(from.latitude - to.latitude) < 1e-6 &&
+    Math.abs(from.longitude - to.longitude) < 1e-6;
+
+  if (sameStop) {
+    map.flyTo({
+      center: [from.longitude, from.latitude],
+      zoom: compact ? 11 : 10,
+      duration: 800,
+    });
+    return;
+  }
+
+  const bounds = new mapboxgl.LngLatBounds()
+    .extend([from.longitude, from.latitude])
+    .extend([to.longitude, to.latitude]);
+  map.fitBounds(bounds, {
+    padding: compact ? 28 : 80,
+    maxZoom: compact ? 10 : 10,
+    duration: 800,
+  });
 }
 
 function createPinElement(
@@ -100,8 +226,88 @@ export function MapView({ from, to, isGeocoding, onMapClick, compact = false }: 
   const mapRef = useRef<mapboxgl.Map | null>(null);
   const fromMarker = useRef<mapboxgl.Marker | null>(null);
   const toMarker = useRef<mapboxgl.Marker | null>(null);
+  const fromRef = useRef(from);
+  const toRef = useRef(to);
+  const compactRef = useRef(compact);
+  const routeRequestIdRef = useRef(0);
   /** Avoid flying to default Europe view on first mount (map is already initialized there). */
   const hadAnyPinRef = useRef(false);
+
+  fromRef.current = from;
+  toRef.current = to;
+  compactRef.current = compact;
+
+  const syncRouteAndCamera = useCallback((map: mapboxgl.Map) => {
+    if (!ensureRouteLayers(map, compactRef.current)) return;
+
+    const source = map.getSource('route') as mapboxgl.GeoJSONSource | undefined;
+    if (!source) return;
+
+    const currentFrom = fromRef.current;
+    const currentTo = toRef.current;
+
+    if (currentFrom || currentTo) hadAnyPinRef.current = true;
+
+    if (hasValidCoords(currentFrom) && hasValidCoords(currentTo)) {
+      const arc = buildArc(currentFrom, currentTo);
+      source.setData(arc);
+      focusCamera(map, currentFrom, currentTo, compactRef.current);
+
+      const requestId = ++routeRequestIdRef.current;
+      const token = process.env.NEXT_PUBLIC_MAPBOX_TOKEN ?? '';
+      void fetchDrivingRoute(currentFrom, currentTo, token).then((driving) => {
+        if (requestId !== routeRequestIdRef.current) return;
+        if (!driving) return;
+        const liveSource = map.getSource('route') as mapboxgl.GeoJSONSource | undefined;
+        liveSource?.setData(driving);
+      });
+      return;
+    }
+
+    source.setData(EMPTY_ROUTE);
+
+    if (hasValidCoords(currentFrom)) {
+      map.flyTo({
+        center: [currentFrom.longitude, currentFrom.latitude],
+        zoom: compactRef.current ? 9.5 : Math.max(map.getZoom(), 6.2),
+        duration: 650,
+      });
+      return;
+    }
+
+    if (hasValidCoords(currentTo)) {
+      map.flyTo({
+        center: [currentTo.longitude, currentTo.latitude],
+        zoom: compactRef.current ? 9.5 : Math.max(map.getZoom(), 6.2),
+        duration: 650,
+      });
+      return;
+    }
+
+    if (hadAnyPinRef.current) {
+      map.flyTo({
+        center: MAP_DEFAULT_CENTER,
+        zoom: MAP_DEFAULT_ZOOM,
+        duration: 800,
+      });
+      hadAnyPinRef.current = false;
+    }
+  }, []);
+
+  const scheduleRouteSync = useCallback(
+    (map: mapboxgl.Map) => {
+      const apply = () => syncRouteAndCamera(map);
+      if (map.isStyleLoaded()) {
+        apply();
+      } else {
+        map.once('load', apply);
+      }
+    },
+    [syncRouteAndCamera],
+  );
+
+  const syncRouteRef = useRef(syncRouteAndCamera);
+  syncRouteRef.current = syncRouteAndCamera;
 
   useEffect(() => {
     if (!containerRef.current || mapRef.current) return;
@@ -115,7 +321,6 @@ export function MapView({ from, to, isGeocoding, onMapClick, compact = false }: 
       zoom: MAP_DEFAULT_ZOOM,
       minZoom: 2,
       maxZoom: 14,
-      projection: { name: 'mercator' },
       attributionControl: false,
     });
 
@@ -138,27 +343,8 @@ export function MapView({ from, to, isGeocoding, onMapClick, compact = false }: 
         ?.querySelector('.mapboxgl-ctrl-logo')
         ?.remove();
 
-      map.addSource('route', {
-        type: 'geojson',
-        data: EMPTY_ROUTE,
-      });
-      map.addLayer({
-        id: 'route-glow',
-        type: 'line',
-        source: 'route',
-        paint: { 'line-color': '#3b82f6', 'line-width': 10, 'line-opacity': 0.12 },
-      });
-      map.addLayer({
-        id: 'route-line',
-        type: 'line',
-        source: 'route',
-        paint: {
-          'line-color': '#2563eb',
-          'line-width': 2.5,
-          'line-dasharray': [3, 2],
-          'line-opacity': 0.9,
-        },
-      });
+      syncRouteRef.current(map);
+      map.resize();
     });
 
     mapRef.current = map;
@@ -210,63 +396,28 @@ export function MapView({ from, to, isGeocoding, onMapClick, compact = false }: 
   useEffect(() => {
     const map = mapRef.current;
     if (!map) return;
+    scheduleRouteSync(map);
+  }, [from, to, compact, scheduleRouteSync]);
 
-    const updateRouteAndCamera = () => {
-      const source = map.getSource('route') as mapboxgl.GeoJSONSource | undefined;
-      if (!source) return;
+  /** Keep canvas in sync when the hero map panel is resized (compact embed). */
+  useEffect(() => {
+    const map = mapRef.current;
+    const el = containerRef.current;
+    if (!map || !el) return;
 
-      if (from || to) hadAnyPinRef.current = true;
-
-      if (hasValidCoords(from) && hasValidCoords(to)) {
-        source.setData(buildArc(from, to));
-        const bounds = new mapboxgl.LngLatBounds()
-          .extend([from.longitude, from.latitude])
-          .extend([to.longitude, to.latitude]);
-        map.fitBounds(bounds, {
-          padding: compact ? 36 : 80,
-          maxZoom: compact ? 9 : 10,
-          duration: 800,
-        });
-        return;
-      }
-
-      source.setData(EMPTY_ROUTE);
-
-      if (hasValidCoords(from)) {
-        map.flyTo({
-          center: [from.longitude, from.latitude],
-          zoom: Math.max(map.getZoom(), 6.2),
-          duration: 650,
-        });
-        return;
-      }
-
-      if (hasValidCoords(to)) {
-        map.flyTo({
-          center: [to.longitude, to.latitude],
-          zoom: Math.max(map.getZoom(), 6.2),
-          duration: 650,
-        });
-        return;
-      }
-
-      if (hadAnyPinRef.current) {
-        map.flyTo({
-          center: MAP_DEFAULT_CENTER,
-          zoom: MAP_DEFAULT_ZOOM,
-          duration: 800,
-        });
-        hadAnyPinRef.current = false;
-      }
-    };
-
-    if (map.isStyleLoaded()) updateRouteAndCamera();
-    else map.once('load', updateRouteAndCamera);
-  }, [from, to, compact]);
+    const ro = new ResizeObserver(() => {
+      map.resize();
+    });
+    ro.observe(el);
+    return () => ro.disconnect();
+  }, []);
 
   return (
     <div className="absolute inset-0">
-      <div ref={containerRef} className="absolute inset-0" />
+      <div
+        ref={containerRef}
+        className="absolute inset-0 [&_.mapboxgl-map]:absolute [&_.mapboxgl-map]:inset-0 [&_.mapboxgl-canvas]:outline-none"
+      />
 
       {isGeocoding && (
         <div

@@ -109,7 +109,7 @@ export function MapBookingSection() {
           src="/imagenew.jpg"
           alt=""
           fill
-          className="object-cover object-[center_35%]"
+          className="object-cover object-[center_42%] lg:object-[center_38%]"
           priority
           sizes="100vw"
         />
@@ -149,16 +149,20 @@ export function MapBookingSection() {
             />
           </motion.div>
 
-          {/* ── Right: open background + 3 map rectangle anchored bottom ── */}
+          {/* ── Right: compact map (bottom-right) — keeps bus visible ── */}
           <motion.div
             initial={{ opacity: 0, y: 20 }}
             animate={{ opacity: 1, y: 0 }}
             transition={{ duration: 0.5, delay: 0.08, ease: [0.22, 1, 0.36, 1] }}
-            className="lg:col-span-8 xl:col-span-8 flex flex-col justify-end relative z-10"
+            className="lg:col-span-8 xl:col-span-8 flex flex-col justify-end items-stretch lg:items-end relative z-10"
           >
             <div
               id="map-booking"
-              className="relative w-full h-55 sm:h-62.5 lg:h-70 xl:h-75 rounded-xl overflow-hidden border border-white/20 shadow-[0_12px_40px_-8px_rgba(0,0,0,0.5)] bg-background [&_.mapboxgl-ctrl-attrib]:hidden [&_.mapboxgl-ctrl-logo]:hidden"
+              className="relative w-full max-w-full sm:max-w-xl lg:max-w-[580px] xl:max-w-[680px] 2xl:max-w-[760px] lg:ml-auto
+                         h-36 sm:h-40 lg:h-44 xl:h-48
+                         rounded-xl overflow-hidden border border-white/20
+                         shadow-[0_8px_24px_-6px_rgba(0,0,0,0.45)] bg-background
+                         [&_.mapboxgl-ctrl-attrib]:hidden [&_.mapboxgl-ctrl-logo]:hidden"
             >
               {(from || to) && (
                 <div className="absolute top-2 left-2 z-10 flex flex-wrap gap-1.5 pointer-events-none">
