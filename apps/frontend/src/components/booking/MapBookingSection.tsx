@@ -14,7 +14,17 @@ import {
   type BookingDraft,
 } from "@/lib/booking/booking-draft";
 import { MapBookingControls } from "./MapBookingControls";
-import { MapView } from "./Mapview";
+import dynamic from "next/dynamic";
+
+const MapView = dynamic(
+  () => import("./Mapview").then((mod) => mod.MapView),
+  {
+    ssr: false,
+    loading: () => (
+      <div className="absolute inset-0 animate-pulse bg-muted/40" aria-hidden />
+    ),
+  },
+);
 
 /**
  * Hero layout (per wireframe):

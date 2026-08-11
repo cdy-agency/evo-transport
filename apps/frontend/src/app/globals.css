@@ -1,5 +1,4 @@
 @import "tailwindcss";
-@import "mapbox-gl/dist/mapbox-gl.css";
 
 :root {
   --background: oklch(1 0 0); /* #FFFFFF */

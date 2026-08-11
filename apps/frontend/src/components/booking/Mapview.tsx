@@ -1,13 +1,14 @@
 'use client';
 
-import { useEffect, useRef, useCallback } from 'react';
-import mapboxgl from 'mapbox-gl';
+import { useEffect, useRef, useCallback, useState } from 'react';
 import { Loader2 } from 'lucide-react';
 import type { MapLocation } from '@/hooks/useMapBooking';
 import {
   MAP_DEFAULT_CENTER,
   MAP_DEFAULT_ZOOM,
 } from '@/components/booking/mapBookingConstants';
+
+type MapboxModule = typeof import('mapbox-gl');
 
 interface MapViewProps {
   from: MapLocation | null;
@@ -93,15 +94,26 @@ function buildArc(a: MapLocation, b: MapLocation): GeoJSON.Feature<GeoJSON.LineS
   };
 }
 
-function findLabelAnchorLayer(map: mapboxgl.Map): string | undefined {
-  const layers = map.getStyle()?.layers ?? [];
-  for (const layer of layers) {
-    if (layer.type === 'symbol') return layer.id;
+function waitForContainerSize(el: HTMLElement): Promise<void> {
+  if (el.clientWidth > 0 && el.clientHeight > 0) {
+    return Promise.resolve();
   }
-  return undefined;
+
+  return new Promise((resolve) => {
+    const observer = new ResizeObserver(() => {
+      if (el.clientWidth > 0 && el.clientHeight > 0) {
+        observer.disconnect();
+        resolve();
+      }
+    });
+    observer.observe(el);
+  });
 }
 
-function ensureRouteLayers(map: mapboxgl.Map, compact: boolean) {
+function ensureRouteLayers(
+  map: MapboxModule['Map'],
+  compact: boolean,
+) {
   if (!map.isStyleLoaded()) return false;
 
   try {
@@ -109,48 +121,41 @@ function ensureRouteLayers(map: mapboxgl.Map, compact: boolean) {
       map.addSource('route', { type: 'geojson', data: EMPTY_ROUTE });
     }
 
-    const beforeId = findLabelAnchorLayer(map);
     const glowWidth = compact ? 12 : 8;
     const lineWidth = compact ? 4 : 2.5;
 
     if (!map.getLayer('route-glow')) {
-      map.addLayer(
-        {
-          id: 'route-glow',
-          type: 'line',
-          source: 'route',
-          layout: {
-            'line-cap': 'round',
-            'line-join': 'round',
-          },
-          paint: {
-            'line-color': compact ? '#7fe284' : '#3b82f6',
-            'line-width': glowWidth,
-            'line-opacity': 0.25,
-          },
+      map.addLayer({
+        id: 'route-glow',
+        type: 'line',
+        source: 'route',
+        layout: {
+          'line-cap': 'round',
+          'line-join': 'round',
         },
-        beforeId,
-      );
+        paint: {
+          'line-color': compact ? '#7fe284' : '#3b82f6',
+          'line-width': glowWidth,
+          'line-opacity': 0.25,
+        },
+      });
     }
 
     if (!map.getLayer('route-line')) {
-      map.addLayer(
-        {
-          id: 'route-line',
-          type: 'line',
-          source: 'route',
-          layout: {
-            'line-cap': 'round',
-            'line-join': 'round',
-          },
-          paint: {
-            'line-color': compact ? '#15803d' : '#1d4ed8',
-            'line-width': lineWidth,
-            'line-opacity': 0.95,
-          },
+      map.addLayer({
+        id: 'route-line',
+        type: 'line',
+        source: 'route',
+        layout: {
+          'line-cap': 'round',
+          'line-join': 'round',
         },
-        beforeId,
-      );
+        paint: {
+          'line-color': compact ? '#15803d' : '#1d4ed8',
+          'line-width': lineWidth,
+          'line-opacity': 0.95,
+        },
+      });
     }
 
     return true;
@@ -161,7 +166,7 @@ function ensureRouteLayers(map: mapboxgl.Map, compact: boolean) {
 }
 
 function focusCamera(
-  map: mapboxgl.Map,
+  map: MapboxModule['Map'],
   from: MapLocation,
   to: MapLocation,
   compact: boolean,
@@ -179,9 +184,10 @@ function focusCamera(
     return;
   }
 
-  const bounds = new mapboxgl.LngLatBounds()
-    .extend([from.longitude, from.latitude])
-    .extend([to.longitude, to.latitude]);
+  const bounds: [[number, number], [number, number]] = [
+    [from.longitude, from.latitude],
+    [to.longitude, to.latitude],
+  ];
   map.fitBounds(bounds, {
     padding: compact ? 28 : 80,
     maxZoom: compact ? 10 : 10,
@@ -191,56 +197,67 @@ function focusCamera(
 
 function createPinElement(
   label: string,
-  variant: "departure" | "destination",
+  variant: 'departure' | 'destination',
 ): HTMLElement {
   const fill =
-    variant === "departure" ? "var(--button)" : "var(--primary)";
+    variant === 'departure' ? 'var(--button)' : 'var(--primary)';
   const chipFg =
-    variant === "departure" ? "#0f172a" : "var(--primary-foreground)";
-  const wrap = document.createElement("div");
+    variant === 'departure' ? '#0f172a' : 'var(--primary-foreground)';
+  const wrap = document.createElement('div');
   wrap.style.cssText =
-    "display:flex;flex-direction:column;align-items:center;cursor:pointer;";
+    'display:flex;flex-direction:column;align-items:center;cursor:pointer;';
 
-  const chip = document.createElement("div");
+  const chip = document.createElement('div');
   chip.textContent = label;
   chip.style.cssText = `background:${fill};color:${chipFg};font-size:11px;font-weight:700;
     padding:3px 10px;border-radius:999px;margin-bottom:2px;white-space:nowrap;
     max-width:180px;overflow:hidden;text-overflow:ellipsis;box-shadow:0 2px 8px rgba(0,0,0,0.25);`;
 
-  const svg = document.createElementNS("http://www.w3.org/2000/svg", "svg");
-  svg.setAttribute("width", "30");
-  svg.setAttribute("height", "30");
-  svg.setAttribute("viewBox", "0 0 24 24");
-  svg.style.filter = "drop-shadow(0 2px 4px rgba(0,0,0,0.3))";
-  const path = document.createElementNS("http://www.w3.org/2000/svg", "path");
-  path.setAttribute("fill", fill);
-  path.setAttribute('d', 'M12 2C8.13 2 5 5.13 5 9c0 5.25 7 13 7 13s7-7.75 7-13c0-3.87-3.13-7-7-7zm0 9.5c-1.38 0-2.5-1.12-2.5-2.5s1.12-2.5 2.5-2.5 2.5 1.12 2.5 2.5-1.12 2.5-2.5 2.5z');
+  const svg = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
+  svg.setAttribute('width', '30');
+  svg.setAttribute('height', '30');
+  svg.setAttribute('viewBox', '0 0 24 24');
+  svg.style.filter = 'drop-shadow(0 2px 4px rgba(0,0,0,0.3))';
+  const path = document.createElementNS('http://www.w3.org/2000/svg', 'path');
+  path.setAttribute('fill', fill);
+  path.setAttribute(
+    'd',
+    'M12 2C8.13 2 5 5.13 5 9c0 5.25 7 13 7 13s7-7.75 7-13c0-3.87-3.13-7-7-7zm0 9.5c-1.38 0-2.5-1.12-2.5-2.5s1.12-2.5 2.5-2.5 2.5 1.12 2.5 2.5-1.12 2.5-2.5 2.5z',
+  );
   svg.appendChild(path);
   wrap.appendChild(chip);
   wrap.appendChild(svg);
   return wrap;
 }
 
-export function MapView({ from, to, isGeocoding, onMapClick, compact = false }: MapViewProps) {
+export function MapView({
+  from,
+  to,
+  isGeocoding,
+  onMapClick,
+  compact = false,
+}: MapViewProps) {
   const containerRef = useRef<HTMLDivElement>(null);
-  const mapRef = useRef<mapboxgl.Map | null>(null);
-  const fromMarker = useRef<mapboxgl.Marker | null>(null);
-  const toMarker = useRef<mapboxgl.Marker | null>(null);
+  const mapRef = useRef<MapboxModule['Map'] | null>(null);
+  const mapboxRef = useRef<MapboxModule['default'] | null>(null);
+  const fromMarker = useRef<MapboxModule['Marker'] | null>(null);
+  const toMarker = useRef<MapboxModule['Marker'] | null>(null);
   const fromRef = useRef(from);
   const toRef = useRef(to);
   const compactRef = useRef(compact);
   const routeRequestIdRef = useRef(0);
-  /** Avoid flying to default Europe view on first mount (map is already initialized there). */
   const hadAnyPinRef = useRef(false);
+  const [mapError, setMapError] = useState<string | null>(null);
+  const [mapLoaded, setMapLoaded] = useState(false);
 
   fromRef.current = from;
   toRef.current = to;
   compactRef.current = compact;
 
-  const syncRouteAndCamera = useCallback((map: mapboxgl.Map) => {
+  const syncRouteAndCamera = useCallback((map: MapboxModule['Map']) => {
     if (!ensureRouteLayers(map, compactRef.current)) return;
 
-    const source = map.getSource('route') as mapboxgl.GeoJSONSource | undefined;
+    const source = map.getSource('route') as MapboxModule['GeoJSONSource'] | undefined;
     if (!source) return;
 
     const currentFrom = fromRef.current;
@@ -249,8 +266,7 @@ export function MapView({ from, to, isGeocoding, onMapClick, compact = false }: 
     if (currentFrom || currentTo) hadAnyPinRef.current = true;
 
     if (hasValidCoords(currentFrom) && hasValidCoords(currentTo)) {
-      const arc = buildArc(currentFrom, currentTo);
-      source.setData(arc);
+      source.setData(buildArc(currentFrom, currentTo));
       focusCamera(map, currentFrom, currentTo, compactRef.current);
 
       const requestId = ++routeRequestIdRef.current;
@@ -258,7 +274,7 @@ export function MapView({ from, to, isGeocoding, onMapClick, compact = false }: 
       void fetchDrivingRoute(currentFrom, currentTo, token).then((driving) => {
         if (requestId !== routeRequestIdRef.current) return;
         if (!driving) return;
-        const liveSource = map.getSource('route') as mapboxgl.GeoJSONSource | undefined;
+        const liveSource = map.getSource('route') as MapboxModule['GeoJSONSource'] | undefined;
         liveSource?.setData(driving);
       });
       return;
@@ -294,130 +310,171 @@ export function MapView({ from, to, isGeocoding, onMapClick, compact = false }: 
     }
   }, []);
 
-  const scheduleRouteSync = useCallback(
-    (map: mapboxgl.Map) => {
-      const apply = () => syncRouteAndCamera(map);
-      if (map.isStyleLoaded()) {
-        apply();
-      } else {
-        map.once('load', apply);
-      }
-    },
-    [syncRouteAndCamera],
-  );
-
   const syncRouteRef = useRef(syncRouteAndCamera);
   syncRouteRef.current = syncRouteAndCamera;
 
   useEffect(() => {
-    if (!containerRef.current || mapRef.current) return;
+    let cancelled = false;
+    let map: MapboxModule['Map'] | null = null;
+    let resizeObserver: ResizeObserver | null = null;
 
-    mapboxgl.accessToken = process.env.NEXT_PUBLIC_MAPBOX_TOKEN ?? "";
+    async function initMap() {
+      const container = containerRef.current;
+      if (!container) return;
 
-    const map = new mapboxgl.Map({
-      container: containerRef.current,
-      style: 'mapbox://styles/mapbox/light-v11',
-      center: MAP_DEFAULT_CENTER,
-      zoom: MAP_DEFAULT_ZOOM,
-      minZoom: 2,
-      maxZoom: 14,
-      attributionControl: false,
-    });
+      const token = process.env.NEXT_PUBLIC_MAPBOX_TOKEN ?? '';
+      if (!token) {
+        setMapError('Mapbox token is missing. Add NEXT_PUBLIC_MAPBOX_TOKEN to .env');
+        return;
+      }
 
-    map.addControl(
-      new mapboxgl.NavigationControl({ showCompass: false }),
-      compact ? "top-right" : "bottom-right",
-    );
-    if (!compact) {
+      await waitForContainerSize(container);
+      if (cancelled) return;
+
+      const mapboxModule = await import('mapbox-gl');
+      await import('mapbox-gl/dist/mapbox-gl.css');
+
+      if (cancelled || !containerRef.current) return;
+
+      const mapbox = mapboxModule.default;
+      mapboxRef.current = mapbox;
+      mapbox.accessToken = token;
+
+      map = new mapbox.Map({
+        container: containerRef.current,
+        style: 'mapbox://styles/mapbox/streets-v12',
+        center: MAP_DEFAULT_CENTER,
+        zoom: MAP_DEFAULT_ZOOM,
+        minZoom: 2,
+        maxZoom: 14,
+        attributionControl: false,
+      });
+
       map.addControl(
-        new mapboxgl.ScaleControl({ maxWidth: 100, unit: "metric" }),
-        "bottom-left",
+        new mapbox.NavigationControl({ showCompass: false }),
+        compactRef.current ? 'top-right' : 'bottom-right',
       );
+
+      map.on('error', (event) => {
+        console.error('Mapbox error:', event.error);
+        if (!cancelled) {
+          setMapError('Map failed to load. Check your Mapbox token.');
+        }
+      });
+
+      map.on('load', () => {
+        if (cancelled || !map) return;
+
+        containerRef.current
+          ?.querySelector('.mapboxgl-ctrl-attrib')
+          ?.remove();
+        containerRef.current
+          ?.querySelector('.mapboxgl-ctrl-logo')
+          ?.remove();
+
+        map.resize();
+        syncRouteRef.current(map);
+        setMapLoaded(true);
+      });
+
+      mapRef.current = map;
+
+      resizeObserver = new ResizeObserver(() => {
+        map?.resize();
+      });
+      resizeObserver.observe(container);
     }
 
-    map.on('load', () => {
-      containerRef.current
-        ?.querySelector('.mapboxgl-ctrl-attrib')
-        ?.remove();
-      containerRef.current
-        ?.querySelector('.mapboxgl-ctrl-logo')
-        ?.remove();
+    void initMap();
 
-      syncRouteRef.current(map);
-      map.resize();
-    });
-
-    mapRef.current = map;
     return () => {
-      map.remove();
+      cancelled = true;
+      resizeObserver?.disconnect();
+      fromMarker.current?.remove();
+      toMarker.current?.remove();
+      map?.remove();
       mapRef.current = null;
+      mapboxRef.current = null;
+      setMapLoaded(false);
     };
   }, [compact]);
 
   useEffect(() => {
     const map = mapRef.current;
-    if (!map) return;
-    const handler = (e: mapboxgl.MapMouseEvent) => {
+    const mapbox = mapboxRef.current;
+    if (!map || !mapbox || !mapLoaded) return;
+
+    const handler = (e: MapboxModule['MapMouseEvent']) => {
       if (isGeocoding) return;
       onMapClick(e.lngLat.lat, e.lngLat.lng);
     };
-    map.on("click", handler);
-    map.getCanvas().style.cursor = isGeocoding ? "wait" : "crosshair";
+
+    map.on('click', handler);
+    map.getCanvas().style.cursor = isGeocoding ? 'wait' : 'crosshair';
+
     return () => {
-      map.off("click", handler);
+      map.off('click', handler);
     };
-  }, [isGeocoding, onMapClick]);
+  }, [isGeocoding, onMapClick, mapLoaded]);
 
   useEffect(() => {
     const map = mapRef.current;
-    if (!map) return;
+    const mapbox = mapboxRef.current;
+    if (!map || !mapbox || !mapLoaded) return;
+
     fromMarker.current?.remove();
     if (hasValidCoords(from)) {
-      fromMarker.current = new mapboxgl.Marker({
-        element: createPinElement(from.city || from.name, "departure"),
-        anchor: "bottom",
-      }).setLngLat([from.longitude, from.latitude]).addTo(map);
+      fromMarker.current = new mapbox.Marker({
+        element: createPinElement(from.city || from.name, 'departure'),
+        anchor: 'bottom',
+      })
+        .setLngLat([from.longitude, from.latitude])
+        .addTo(map);
     }
-  }, [from]);
+  }, [from, mapLoaded]);
 
   useEffect(() => {
     const map = mapRef.current;
-    if (!map) return;
+    const mapbox = mapboxRef.current;
+    if (!map || !mapbox || !mapLoaded) return;
+
     toMarker.current?.remove();
     if (hasValidCoords(to)) {
-      toMarker.current = new mapboxgl.Marker({
-        element: createPinElement(to.city || to.name, "destination"),
-        anchor: "bottom",
-      }).setLngLat([to.longitude, to.latitude]).addTo(map);
+      toMarker.current = new mapbox.Marker({
+        element: createPinElement(to.city || to.name, 'destination'),
+        anchor: 'bottom',
+      })
+        .setLngLat([to.longitude, to.latitude])
+        .addTo(map);
     }
-  }, [to]);
+  }, [to, mapLoaded]);
 
-  /** Route curve + camera: both pins → fit bounds; one pin → fly to stop; none → default Europe view. */
   useEffect(() => {
     const map = mapRef.current;
-    if (!map) return;
-    scheduleRouteSync(map);
-  }, [from, to, compact, scheduleRouteSync]);
+    if (!map || !mapLoaded) return;
 
-  /** Keep canvas in sync when the hero map panel is resized (compact embed). */
-  useEffect(() => {
-    const map = mapRef.current;
-    const el = containerRef.current;
-    if (!map || !el) return;
-
-    const ro = new ResizeObserver(() => {
-      map.resize();
-    });
-    ro.observe(el);
-    return () => ro.disconnect();
-  }, []);
+    if (map.isStyleLoaded()) {
+      syncRouteRef.current(map);
+    } else {
+      map.once('load', () => syncRouteRef.current(map));
+    }
+  }, [from, to, compact, mapLoaded]);
 
   return (
     <div className="absolute inset-0">
-      <div
-        ref={containerRef}
-        className="absolute inset-0 [&_.mapboxgl-map]:absolute [&_.mapboxgl-map]:inset-0 [&_.mapboxgl-canvas]:outline-none"
-      />
+      <div ref={containerRef} className="h-full w-full min-h-[9rem]" />
+
+      {!mapLoaded && !mapError && (
+        <div className="absolute inset-0 flex items-center justify-center bg-muted/20 pointer-events-none">
+          <Loader2 className="h-5 w-5 animate-spin text-muted-foreground" />
+        </div>
+      )}
+
+      {mapError && (
+        <div className="absolute inset-0 flex items-center justify-center bg-muted/30 px-4 text-center">
+          <p className="text-xs text-muted-foreground">{mapError}</p>
+        </div>
+      )}
 
       {isGeocoding && (
         <div
