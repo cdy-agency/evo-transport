@@ -3,12 +3,17 @@
 import { useEffect, useRef, useCallback, useState } from 'react';
 import { Loader2 } from 'lucide-react';
 import type { MapLocation } from '@/hooks/useMapBooking';
+import type mapboxgl from 'mapbox-gl';
 import {
   MAP_DEFAULT_CENTER,
   MAP_DEFAULT_ZOOM,
 } from '@/components/booking/mapBookingConstants';
 
-type MapboxModule = typeof import('mapbox-gl');
+type MapboxMap = mapboxgl.Map;
+type MapboxMarker = mapboxgl.Marker;
+type MapboxGeoJSONSource = mapboxgl.GeoJSONSource;
+type MapboxMapMouseEvent = mapboxgl.MapMouseEvent;
+type MapboxApi = typeof mapboxgl;
 
 interface MapViewProps {
   from: MapLocation | null;
@@ -111,7 +116,7 @@ function waitForContainerSize(el: HTMLElement): Promise<void> {
 }
 
 function ensureRouteLayers(
-  map: MapboxModule['Map'],
+  map: MapboxMap,
   compact: boolean,
 ) {
   if (!map.isStyleLoaded()) return false;
@@ -166,7 +171,7 @@ function ensureRouteLayers(
 }
 
 function focusCamera(
-  map: MapboxModule['Map'],
+  map: MapboxMap,
   from: MapLocation,
   to: MapLocation,
   compact: boolean,
@@ -238,10 +243,10 @@ export function MapView({
   compact = false,
 }: MapViewProps) {
   const containerRef = useRef<HTMLDivElement>(null);
-  const mapRef = useRef<MapboxModule['Map'] | null>(null);
-  const mapboxRef = useRef<MapboxModule['default'] | null>(null);
-  const fromMarker = useRef<MapboxModule['Marker'] | null>(null);
-  const toMarker = useRef<MapboxModule['Marker'] | null>(null);
+  const mapRef = useRef<MapboxMap | null>(null);
+  const mapboxRef = useRef<MapboxApi | null>(null);
+  const fromMarker = useRef<MapboxMarker | null>(null);
+  const toMarker = useRef<MapboxMarker | null>(null);
   const fromRef = useRef(from);
   const toRef = useRef(to);
   const compactRef = useRef(compact);
@@ -254,10 +259,10 @@ export function MapView({
   toRef.current = to;
   compactRef.current = compact;
 
-  const syncRouteAndCamera = useCallback((map: MapboxModule['Map']) => {
+  const syncRouteAndCamera = useCallback((map: MapboxMap) => {
     if (!ensureRouteLayers(map, compactRef.current)) return;
 
-    const source = map.getSource('route') as MapboxModule['GeoJSONSource'] | undefined;
+    const source = map.getSource('route') as MapboxGeoJSONSource | undefined;
     if (!source) return;
 
     const currentFrom = fromRef.current;
@@ -274,7 +279,7 @@ export function MapView({
       void fetchDrivingRoute(currentFrom, currentTo, token).then((driving) => {
         if (requestId !== routeRequestIdRef.current) return;
         if (!driving) return;
-        const liveSource = map.getSource('route') as MapboxModule['GeoJSONSource'] | undefined;
+        const liveSource = map.getSource('route') as MapboxGeoJSONSource | undefined;
         liveSource?.setData(driving);
       });
       return;
@@ -315,7 +320,7 @@ export function MapView({
 
   useEffect(() => {
     let cancelled = false;
-    let map: MapboxModule['Map'] | null = null;
+    let map: MapboxMap | null = null;
     let resizeObserver: ResizeObserver | null = null;
 
     async function initMap() {
@@ -332,7 +337,6 @@ export function MapView({
       if (cancelled) return;
 
       const mapboxModule = await import('mapbox-gl');
-      await import('mapbox-gl/dist/mapbox-gl.css');
 
       if (cancelled || !containerRef.current) return;
 
@@ -404,7 +408,7 @@ export function MapView({
     const mapbox = mapboxRef.current;
     if (!map || !mapbox || !mapLoaded) return;
 
-    const handler = (e: MapboxModule['MapMouseEvent']) => {
+    const handler = (e: MapboxMapMouseEvent) => {
       if (isGeocoding) return;
       onMapClick(e.lngLat.lat, e.lngLat.lng);
     };
