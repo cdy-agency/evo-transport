@@ -301,6 +301,36 @@
     line-height: 1.6;
   }
 
+  /* Flibco shuttle booking card */
+  .flibco-booking-card {
+    --flibco-green: #7ac142;
+    --flibco-pink: #e5007e;
+    --flibco-field-bg: #f0f0f0;
+    --flibco-tab-inactive: #f0f0f0;
+    --flibco-text-muted: #9e9e9e;
+  }
+
+  .flibco-field {
+    background-color: var(--flibco-field-bg);
+    border: none;
+    border-radius: 8px;
+    min-height: 3rem;
+  }
+
+  .flibco-field:hover:not(:disabled) {
+    background-color: #e8e8e8;
+  }
+
+  .flibco-tab-active {
+    background-color: var(--flibco-green);
+    color: #fff;
+  }
+
+  .flibco-tab-inactive {
+    background-color: var(--flibco-tab-inactive);
+    color: #333;
+  }
+
   /* /booking page */
   .booking-page {
     font-size: 18px;

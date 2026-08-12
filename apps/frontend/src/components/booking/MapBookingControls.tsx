@@ -4,7 +4,6 @@ import { useEffect, useRef, useState } from "react";
 import { motion, AnimatePresence } from "framer-motion";
 import {
   ArrowLeftRight,
-  ArrowRight,
   AlertTriangle,
   Loader2,
   Bus,
@@ -106,25 +105,40 @@ export function MapBookingControls({
     <div ref={wrapperRef} className={cn("relative overflow-visible", className)}>
       <div
         className={cn(
-          "flex flex-col bg-background shadow-[0_8px_32px_rgba(0,0,0,0.12)] overflow-hidden",
-          "rounded-2xl border border-border/50",
+          "flex flex-col bg-background shadow-[0_8px_32px_rgba(0,0,0,0.12)] overflow-hidden flibco-booking-card",
+          "rounded-2xl border border-border/30",
           sidePanelOpen ? "lg:rounded-r-none lg:border-r-0" : "",
         )}
       >
-        {/* Flibco-style header */}
-        <div className="shrink-0 flex items-center gap-3 px-5 pt-5 pb-3">
-          <div className="flex h-11 w-11 items-center justify-center rounded-xl bg-button/15 shrink-0">
-            <Bus className="h-6 w-6 text-button" />
+        {/* Header — keep existing bus icon */}
+        <div className="shrink-0 flex items-center gap-3 px-5 pt-5 pb-1">
+          <div className="flex h-11 w-11 items-center justify-center rounded-xl bg-[#7ac142]/15 shrink-0">
+            <Bus className="h-6 w-6 text-[#7ac142]" />
           </div>
-          <p className="text-flibco-card-title lowercase text-button">
+          <p className="text-flibco-card-title lowercase text-[#7ac142]">
             shuttle bus
           </p>
         </div>
 
+        {/* Flibco tabs */}
         <div className="px-5 pb-4">
+          <div className="flex rounded-lg overflow-hidden text-[15px] font-semibold">
+            <span className="flibco-tab-active flex-1 py-2.5 text-center rounded-l-lg">
+              Shuttle Bus
+            </span>
+            <span
+              className="flibco-tab-inactive flex-1 py-2.5 text-center rounded-r-lg opacity-60 cursor-default"
+              aria-disabled
+            >
+              Door2Gate
+            </span>
+          </div>
+        </div>
+
+        <div className="px-5 pb-3">
           <div className="flex flex-col gap-3">
-            {/* Location fields + swap (Flibco stacked) */}
-            <div className="relative">
+            {/* Location group — single bordered block like Flibco */}
+            <div className="relative rounded-lg border border-[#e5e5e5] overflow-hidden bg-[#f0f0f0]">
               <LocationSearchInput
                 label="From / Departure"
                 placeholder="Airport, station, or city…"
@@ -136,6 +150,7 @@ export function MapBookingControls({
                 open={openField === "departure"}
                 onOpenChange={(next) => setOpenField(next ? "departure" : null)}
                 compact
+                fieldGroup="top"
               />
 
               <LocationSearchInput
@@ -151,7 +166,7 @@ export function MapBookingControls({
                   setOpenField(next ? "destination" : null)
                 }
                 compact
-                className="-mt-px"
+                fieldGroup="bottom"
               />
 
               <button
@@ -159,12 +174,12 @@ export function MapBookingControls({
                 onClick={swapLocations}
                 disabled={!from && !to}
                 title="Swap locations"
-                className="absolute right-3 top-1/2 -translate-y-1/2 z-10 flex h-9 w-9 items-center justify-center
-                           rounded-full bg-button text-white shadow-md
-                           hover:bg-button/90 transition-all
+                className="absolute right-2.5 top-1/2 -translate-y-1/2 z-10 flex h-8 w-8 items-center justify-center
+                           rounded-full border-2 border-[#7ac142] bg-white text-[#7ac142]
+                           hover:bg-[#7ac142]/10 transition-all
                            disabled:opacity-40 disabled:cursor-not-allowed"
               >
-                <ArrowLeftRight className="h-4 w-4" />
+                <ArrowLeftRight className="h-3.5 w-3.5" />
               </button>
             </div>
 
@@ -202,23 +217,21 @@ export function MapBookingControls({
           </div>
         </div>
 
-        {/* Flibco-style search button */}
-        <div className="shrink-0 px-5 pb-5 pt-2">
+        {/* Continue — platform green */}
+        <div className="shrink-0 px-5 pb-5 pt-3">
           <Button
             variant="default"
-            className="w-full h-[3.5rem] rounded-full text-flibco-cta font-bold gap-2 shadow-none
-                       bg-button text-black hover:bg-button/85"
+            className="w-full h-[3.25rem] rounded-full text-flibco-cta font-bold gap-2 shadow-none
+                       bg-button text-black hover:bg-button/85 border-0"
             onClick={onBookNow}
             disabled={!canContinueBooking}
           >
             {isLoading ? (
               <>
-                <Loader2 className="h-4 w-4 animate-spin" /> Searching…
+                <Loader2 className="h-4 w-4 animate-spin" /> Continuing…
               </>
             ) : (
-              <>
-                Search <ArrowRight className="h-4 w-4" />
-              </>
+              <>Continue</>
             )}
           </Button>
         </div>

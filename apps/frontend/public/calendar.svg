@@ -1,0 +1,11 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="25" height="25" viewBox="0 0 25 25">
+  <defs>
+    <style>
+      .cls-1 {
+        fill: #a9a8a7;
+        fill-rule: evenodd;
+      }
+    </style>
+  </defs>
+  <path id="Calendar_copy" data-name="Calendar copy" class="cls-1" d="M137.5,569h-20a2.5,2.5,0,0,1-2.5-2.5v-17a2.5,2.5,0,0,1,2.5-2.5H120v-2a1,1,0,0,1,2,0v2h11v-2a1,1,0,0,1,2,0v2h2.5a2.5,2.5,0,0,1,2.5,2.5v17A2.5,2.5,0,0,1,137.5,569Zm0.5-2V556H117v11h21Zm-3-18v1.828a1,1,0,0,1-2,0V549H122v1.828a1,1,0,0,1-2,0V549h-3v5h21v-5h-3Z" transform="translate(-115 -544)"/>
+</svg>

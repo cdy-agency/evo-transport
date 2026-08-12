@@ -1,7 +1,7 @@
 "use client";
 
 import { useRef, useCallback } from "react";
-import { X, MapPin, Loader2 } from "lucide-react";
+import { X, Loader2 } from "lucide-react";
 import { cn } from "@/utils/utils";
 import type { MapLocation } from "@/hooks/useMapBooking";
 import {
@@ -9,6 +9,7 @@ import {
   type LocationSearchFieldState,
 } from "@/hooks/useLocationSearchField";
 import { LocationSearchResultsPanel } from "./LocationSearchResultsPanel";
+import { FlibcoDestinationIcon } from "./flibcoIcons";
 
 export type LocationFieldVariant = "departure" | "destination";
 
@@ -24,6 +25,8 @@ interface LocationSearchInputProps {
   searchField?: LocationSearchFieldState;
   showDropdown?: boolean;
   compact?: boolean;
+  /** Stack inside Flibco location group (shared border, no gap). */
+  fieldGroup?: "top" | "bottom";
   className?: string;
 }
 
@@ -39,6 +42,7 @@ export function LocationSearchInput({
   searchField: externalField,
   showDropdown = true,
   compact = false,
+  fieldGroup,
   className,
 }: LocationSearchInputProps) {
   const internalField = useLocationSearchField(onChange);
@@ -68,14 +72,12 @@ export function LocationSearchInput({
   const accent =
     variant === "departure"
       ? {
-          icon: "text-button",
-          ring: "ring-button/45",
-          borderOpen: "border-button/50",
+          ring: "ring-[#7ac142]/40",
+          borderOpen: "ring-2 ring-[#7ac142]/35",
         }
       : {
-          icon: "text-primary",
-          ring: "ring-primary/40",
-          borderOpen: "border-primary/45",
+          ring: "ring-[#7ac142]/40",
+          borderOpen: "ring-2 ring-[#7ac142]/35",
         };
 
   const panelProps = {
@@ -110,50 +112,56 @@ export function LocationSearchInput({
           onClick={() => {
             if (!disabled) {
               setOpen(true);
-              inputRef.current?.focus();
+              requestAnimationFrame(() => inputRef.current?.focus());
             }
           }}
           className={cn(
-            "relative flex items-center gap-3 min-h-[3.625rem] w-full rounded-xl border bg-muted/40 px-4 py-3 pr-12",
+            "relative flex items-center gap-3 min-h-[3rem] w-full flibco-field px-3 py-2 pr-12",
             "cursor-text transition-all duration-150",
-            open
-              ? cn("ring-2 ring-offset-0 z-[1]", accent.ring, accent.borderOpen)
-              : "border-input hover:border-primary/25",
+            fieldGroup === "top" && "rounded-none border-b border-[#e0e0e0]",
+            fieldGroup === "bottom" && "rounded-none",
+            !fieldGroup && "rounded-lg",
+            open ? cn("z-[1]", accent.borderOpen) : "",
             disabled && "opacity-50 cursor-not-allowed",
           )}
         >
-          <MapPin className={cn("h-5 w-5 shrink-0", accent.icon)} />
+          <FlibcoDestinationIcon />
 
           <div className="min-w-0 flex-1">
             {open || !value ? (
               <>
-                <span className="block text-flibco-sm leading-tight text-muted-foreground">
+                <span className="block text-[15px] leading-tight text-[#9e9e9e]">
                   {label}
                 </span>
-                <input
-                  ref={inputRef}
-                  className="w-full bg-transparent text-flibco-body outline-none placeholder:text-muted-foreground/70 min-w-0 mt-1"
-                  placeholder={placeholder}
-                  value={field.query}
-                  disabled={disabled}
-                  onChange={(e) => {
-                    field.setQuery(e.target.value);
-                    setOpen(true);
-                  }}
-                  onFocus={() => setOpen(true)}
-                  onKeyDown={(e) => {
-                    if (e.key === "Escape") setOpen(false);
-                    if (e.key === "Enter" && field.results.length > 0)
-                      field.handleSelect(field.results[0]);
-                  }}
-                />
+                {(open || !value) && (
+                  <input
+                    ref={inputRef}
+                    className={cn(
+                      "w-full bg-transparent text-[17px] text-[#333] outline-none placeholder:text-[#b0b0b0] min-w-0",
+                      open ? "mt-0.5 block" : "sr-only",
+                    )}
+                    placeholder={placeholder}
+                    value={field.query}
+                    disabled={disabled}
+                    onChange={(e) => {
+                      field.setQuery(e.target.value);
+                      setOpen(true);
+                    }}
+                    onFocus={() => setOpen(true)}
+                    onKeyDown={(e) => {
+                      if (e.key === "Escape") setOpen(false);
+                      if (e.key === "Enter" && field.results.length > 0)
+                        field.handleSelect(field.results[0]);
+                    }}
+                  />
+                )}
               </>
             ) : (
               <>
-                <span className="block text-flibco-sm leading-tight text-muted-foreground">
+                <span className="block text-[15px] leading-tight text-[#9e9e9e]">
                   {label}
                 </span>
-                <span className="block text-flibco-body font-semibold leading-snug mt-1 line-clamp-2">
+                <span className="block text-[17px] font-semibold text-[#333] leading-snug mt-0.5 line-clamp-2">
                   {value.listTitle ?? `${value.city}, ${value.country}`}
                 </span>
               </>
@@ -205,20 +213,18 @@ export function LocationSearchInput({
           }
         }}
         className={cn(
-          "relative flex items-center gap-3 min-h-[3.25rem] w-full rounded-xl border bg-background px-4 py-3",
+          "relative flex items-center gap-3 min-h-[3.25rem] w-full rounded-lg flibco-field px-3 py-2.5",
           "cursor-text transition-all duration-150",
-          open
-            ? cn("ring-2 ring-offset-0", accent.ring, accent.borderOpen)
-            : "border-input",
+          open ? cn("ring-2 ring-offset-0", accent.borderOpen) : "",
           disabled && "opacity-50 cursor-not-allowed",
         )}
       >
-        <MapPin className={cn("h-4 w-4 shrink-0", accent.icon)} />
+        <FlibcoDestinationIcon />
 
         {open || !value ? (
           <input
             ref={inputRef}
-            className="flex-1 bg-transparent text-flibco-body outline-none placeholder:text-muted-foreground min-w-0"
+            className="flex-1 bg-transparent text-[17px] text-[#333] outline-none placeholder:text-[#b0b0b0] min-w-0"
             placeholder={open ? "Airport, station, or city…" : placeholder}
             value={field.query}
             disabled={disabled}
@@ -234,7 +240,7 @@ export function LocationSearchInput({
             }}
           />
         ) : (
-          <span className="flex-1 text-flibco-body truncate">
+          <span className="flex-1 text-[17px] text-[#333] truncate">
             {value.listTitle ?? `${value.city}, ${value.country}`}
           </span>
         )}

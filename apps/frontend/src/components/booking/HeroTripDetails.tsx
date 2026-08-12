@@ -2,13 +2,7 @@
 
 import type { ReactNode } from "react";
 import { format, startOfDay } from "date-fns";
-import {
-  Calendar as CalendarIcon,
-  Users,
-  Accessibility,
-  Minus,
-  Plus,
-} from "lucide-react";
+import { Accessibility, Minus, Plus } from "lucide-react";
 
 import { Calendar } from "@/components/ui/calendar";
 import {
@@ -25,6 +19,7 @@ import {
   clampPassengers,
   formatPassengerSummary,
 } from "@/lib/booking/booking-draft";
+import { FlibcoCalendarIcon, FlibcoTravellerIcon } from "./flibcoIcons";
 
 type HeroTripDetailsProps = {
   draft: BookingDraft;
@@ -32,7 +27,7 @@ type HeroTripDetailsProps = {
 };
 
 const fieldClass =
-  "relative flex w-full items-center gap-3 min-h-[3.625rem] rounded-xl border border-input bg-muted/40 px-4 py-3 text-left transition-colors hover:border-primary/25";
+  "relative flex w-full items-center gap-3 min-h-[3rem] rounded-lg flibco-field px-3 py-2 text-left transition-colors";
 
 function DateField({
   label,
@@ -56,20 +51,20 @@ function DateField({
           className={cn(
             fieldClass,
             disabled && "opacity-45 cursor-not-allowed",
-            !disabled && "cursor-pointer",
+            !disabled && "cursor-pointer hover:bg-[#e8e8e8]",
           )}
         >
-          <CalendarIcon className="h-5 w-5 shrink-0 text-muted-foreground" />
+          <FlibcoCalendarIcon />
           <span
             className={cn(
-              "text-flibco-body truncate",
-              disabled ? "text-muted-foreground" : "text-foreground/80",
+              "text-[15px] flex-1 text-left",
+              disabled ? "text-[#c5c5c5]" : "text-[#9e9e9e]",
             )}
           >
             {label}
           </span>
           {!disabled && (
-            <span className="ml-auto text-flibco-body text-muted-foreground tabular-nums shrink-0">
+            <span className="text-[15px] text-[#9e9e9e] tabular-nums shrink-0">
               {format(date, "dd/MM/yyyy")}
             </span>
           )}
@@ -169,7 +164,7 @@ export function HeroTripDetails({ draft, onChange }: HeroTripDetailsProps) {
 
   return (
     <div className="flex flex-col gap-2.5">
-      <div className="flex flex-wrap items-center gap-x-5 gap-y-2 py-0.5">
+      <div className="flex flex-wrap items-center gap-x-6 gap-y-1">
         {(
           [
             { value: "ROUND_TRIP" as const, label: "Return Trip" },
@@ -182,14 +177,14 @@ export function HeroTripDetails({ draft, onChange }: HeroTripDetailsProps) {
           >
             <span
               className={cn(
-                "flex h-5 w-5 items-center justify-center rounded-full border-2 transition-colors",
+                "flex h-[18px] w-[18px] items-center justify-center rounded-full border-2 transition-colors",
                 draft.tripType === value
-                  ? "border-button"
-                  : "border-muted-foreground/35",
+                  ? "border-[#7ac142]"
+                  : "border-[#7ac142]/50",
               )}
             >
               {draft.tripType === value && (
-                <span className="h-2.5 w-2.5 rounded-full bg-button" />
+                <span className="h-2.5 w-2.5 rounded-full bg-[#7ac142]" />
               )}
             </span>
             <input
@@ -200,41 +195,47 @@ export function HeroTripDetails({ draft, onChange }: HeroTripDetailsProps) {
               onChange={() => setTripType(value)}
               className="sr-only"
             />
-            <span className="text-flibco-body font-medium text-foreground">
-              {label}
-            </span>
+            <span className="text-[15px] font-normal text-[#666]">{label}</span>
           </label>
         ))}
       </div>
 
-      <DateField
-        label="Outward journey"
-        date={draft.departureDate}
-        onSelect={(d) => {
-          update({
-            departureDate: d,
-            returnDate: draft.returnDate < d ? d : draft.returnDate,
-          });
-        }}
-      />
+      <div className="flex flex-col gap-1.5">
+        <DateField
+          label="Outward journey"
+          date={draft.departureDate}
+          onSelect={(d) => {
+            update({
+              departureDate: d,
+              returnDate: draft.returnDate < d ? d : draft.returnDate,
+            });
+          }}
+        />
 
-      <DateField
-        label="Return journey"
-        date={draft.returnDate}
-        disabled={!isReturn}
-        minDate={draft.departureDate}
-        onSelect={(d) => update({ returnDate: d })}
-      />
+        <DateField
+          label="Return journey"
+          date={draft.returnDate}
+          disabled={!isReturn}
+          minDate={draft.departureDate}
+          onSelect={(d) => update({ returnDate: d })}
+        />
+      </div>
 
       <Popover>
         <PopoverTrigger asChild>
-          <button type="button" className={cn(fieldClass, "cursor-pointer items-start py-2.5")}>
-            <Users className="h-5 w-5 shrink-0 text-muted-foreground mt-0.5" />
-            <div className="min-w-0 flex-1 pr-1">
-              <span className="block text-flibco-sm text-muted-foreground leading-tight">
+          <button
+            type="button"
+            className={cn(
+              fieldClass,
+              "cursor-pointer items-start py-2 hover:bg-[#e8e8e8]",
+            )}
+          >
+            <FlibcoTravellerIcon className="mt-0.5" />
+            <div className="min-w-0 flex-1 pr-1 text-left">
+              <span className="block text-[15px] text-[#9e9e9e] leading-tight">
                 Travellers
               </span>
-              <span className="block text-flibco-body font-bold text-foreground leading-snug mt-0.5 line-clamp-2">
+              <span className="block text-[17px] font-bold text-[#333] leading-snug mt-0.5 line-clamp-2">
                 {formatPassengerSummary(clamped)}
               </span>
             </div>
