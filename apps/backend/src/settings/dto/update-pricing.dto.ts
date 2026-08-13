@@ -34,4 +34,68 @@ export class UpdatePricingDto {
   @Min(0)
   @Max(9999)
   winterPricePerKm?: number;
+
+  @ApiPropertyOptional({ example: 2.0 })
+  @IsOptional()
+  @Type(() => Number)
+  @IsNumber({ maxDecimalPlaces: 4 })
+  @Min(0)
+  @Max(9999)
+  door2GatePrivateSpringPricePerKm?: number;
+
+  @ApiPropertyOptional({ example: 2.25 })
+  @IsOptional()
+  @Type(() => Number)
+  @IsNumber({ maxDecimalPlaces: 4 })
+  @Min(0)
+  @Max(9999)
+  door2GatePrivateSummerPricePerKm?: number;
+
+  @ApiPropertyOptional({ example: 2.0 })
+  @IsOptional()
+  @Type(() => Number)
+  @IsNumber({ maxDecimalPlaces: 4 })
+  @Min(0)
+  @Max(9999)
+  door2GatePrivateAutumnPricePerKm?: number;
+
+  @ApiPropertyOptional({ example: 1.9 })
+  @IsOptional()
+  @Type(() => Number)
+  @IsNumber({ maxDecimalPlaces: 4 })
+  @Min(0)
+  @Max(9999)
+  door2GatePrivateWinterPricePerKm?: number;
+
+  @ApiPropertyOptional({ example: 1.55 })
+  @IsOptional()
+  @Type(() => Number)
+  @IsNumber({ maxDecimalPlaces: 4 })
+  @Min(0)
+  @Max(9999)
+  door2GateSharedSpringPricePerKm?: number;
+
+  @ApiPropertyOptional({ example: 1.75 })
+  @IsOptional()
+  @Type(() => Number)
+  @IsNumber({ maxDecimalPlaces: 4 })
+  @Min(0)
+  @Max(9999)
+  door2GateSharedSummerPricePerKm?: number;
+
+  @ApiPropertyOptional({ example: 1.55 })
+  @IsOptional()
+  @Type(() => Number)
+  @IsNumber({ maxDecimalPlaces: 4 })
+  @Min(0)
+  @Max(9999)
+  door2GateSharedAutumnPricePerKm?: number;
+
+  @ApiPropertyOptional({ example: 1.45 })
+  @IsOptional()
+  @Type(() => Number)
+  @IsNumber({ maxDecimalPlaces: 4 })
+  @Min(0)
+  @Max(9999)
+  door2GateSharedWinterPricePerKm?: number;
 }

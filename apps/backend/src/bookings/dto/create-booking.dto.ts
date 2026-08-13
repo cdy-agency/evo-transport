@@ -13,7 +13,7 @@ import {
 } from 'class-validator';
 import { Type } from 'class-transformer';
 import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
-import { TripType, Currency } from '@prisma/client';
+import { TripType, Currency, ServiceType, RideMode } from '@prisma/client';
 import { PassengerType, AssistanceType } from 'src/types/passenger.types';
 
 export class PassengerDetailDto {
@@ -72,6 +72,23 @@ export class CreateBookingDto {
   @ApiProperty({ enum: TripType, example: TripType.ONE_WAY })
   @IsEnum(TripType)
   tripType: TripType;
+
+  @ApiPropertyOptional({
+    enum: ServiceType,
+    default: ServiceType.SHUTTLE_BUS,
+    description: 'Shuttle bus or Door2Gate car service',
+  })
+  @IsOptional()
+  @IsEnum(ServiceType)
+  serviceType?: ServiceType;
+
+  @ApiPropertyOptional({
+    enum: RideMode,
+    description: 'Required when serviceType is DOOR2GATE',
+  })
+  @IsOptional()
+  @IsEnum(RideMode)
+  rideMode?: RideMode;
 
   @ApiProperty({ example: 'Kigali International Airport' })
   @IsString()

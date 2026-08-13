@@ -1,3 +1,6 @@
+import type { RideMode, ServiceType } from "@/lib/booking/service-types";
+import { maxPassengersForService } from "@/lib/booking/service-types";
+
 export type TripType = "ONE_WAY" | "ROUND_TRIP";
 
 export const MAX_TOTAL_PASSENGERS = 80;
@@ -106,12 +109,19 @@ export function formatPassengerSummary(draft: BookingDraft): string {
   return parts.join(", ") || "1 Adult";
 }
 
-export function clampPassengers(draft: BookingDraft): BookingDraft {
+export function clampPassengers(
+  draft: BookingDraft,
+  options?: { serviceType?: ServiceType; rideMode?: RideMode },
+): BookingDraft {
+  const maxTotal = maxPassengersForService(
+    options?.serviceType ?? "SHUTTLE_BUS",
+    options?.rideMode,
+  );
   let adults = Math.max(MIN_ADULTS, draft.adults);
   let children = Math.max(0, draft.children);
   const total = adults + children;
-  if (total > MAX_TOTAL_PASSENGERS) {
-    children = Math.max(0, MAX_TOTAL_PASSENGERS - adults);
+  if (total > maxTotal) {
+    children = Math.max(0, maxTotal - adults);
   }
   const wheelchairCount = Math.min(
     Math.max(0, draft.wheelchairCount),
@@ -120,8 +130,11 @@ export function clampPassengers(draft: BookingDraft): BookingDraft {
   return { ...draft, adults, children, wheelchairCount };
 }
 
-export function isBookingDraftValid(draft: BookingDraft): boolean {
-  const clamped = clampPassengers(draft);
+export function isBookingDraftValid(
+  draft: BookingDraft,
+  options?: { serviceType?: ServiceType; rideMode?: RideMode },
+): boolean {
+  const clamped = clampPassengers(draft, options);
   if (clamped.adults < MIN_ADULTS) return false;
   if (clamped.departureDate < startOfToday()) return false;
   if (

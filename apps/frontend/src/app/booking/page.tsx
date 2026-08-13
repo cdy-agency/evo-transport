@@ -33,6 +33,7 @@ import {
 import {
   ArrowLeft,
   Bus,
+  Car,
   Clock,
   Users,
   Calendar as CalendarIcon,
@@ -65,9 +66,18 @@ import type { SelectedRouteStored } from "@/types/selected-route.types";
 import {
   hydrateBookingDraft,
   createDefaultBookingDraft,
-  MAX_TOTAL_PASSENGERS,
   MIN_ADULTS,
 } from "@/lib/booking/booking-draft";
+import {
+  maxPassengersForService,
+  rideModeLabel,
+  serviceLabel,
+} from "@/lib/booking/service-types";
+import {
+  perPersonDisplayPrice,
+  totalTripPrice,
+} from "@/lib/booking/route-pricing";
+import type { RideMode, ServiceType } from "@/lib/booking/service-types";
 
 const ALL_DAY_HOURS = Array.from({ length: 24 }, (_, i) =>
   `${String(i).padStart(2, "0")}:00`,
@@ -201,15 +211,24 @@ function BookingPageInner() {
   }, [router, searchParams]);
 
   const totalPassengers = adults + children;
+  const serviceType: ServiceType = selectedRoute?.serviceType ?? "SHUTTLE_BUS";
+  const rideMode: RideMode | undefined =
+    serviceType === "DOOR2GATE"
+      ? (selectedRoute?.rideMode ?? "PRIVATE")
+      : undefined;
+  const maxPassengers = maxPassengersForService(serviceType, rideMode);
+  const isDoor2Gate = serviceType === "DOOR2GATE";
+  const isPrivateCar = isDoor2Gate && rideMode === "PRIVATE";
+
   useEffect(() => {
-    if (totalPassengers > MAX_TOTAL_PASSENGERS) {
-      const allowedChildren = Math.max(0, MAX_TOTAL_PASSENGERS - adults);
+    if (totalPassengers > maxPassengers) {
+      const allowedChildren = Math.max(0, maxPassengers - adults);
       setChildren(allowedChildren);
     }
     if (adults < MIN_ADULTS) {
       setAdults(MIN_ADULTS);
     }
-  }, [adults, children, totalPassengers]);
+  }, [adults, children, totalPassengers, maxPassengers]);
 
   const clampedWheelchair = Math.min(wheelchairCount, totalPassengers);
   const passengerDetails = buildPassengerDetails({
@@ -230,19 +249,27 @@ function BookingPageInner() {
 
   const isLongDistanceRoute = isLongDistance(routeDistance);
 
-  const { data: pricing } = usePricingSettings(
-    format(departureDate, "yyyy-MM-dd"),
-  );
+  const { data: pricing } = usePricingSettings({
+    departureDateIso: format(departureDate, "yyyy-MM-dd"),
+    serviceType,
+    rideMode,
+  });
 
-  const perPersonPrice =
+  const unitPrice =
     selectedRoute &&
     routeDistance > 0 &&
     pricing &&
     Number.isFinite(pricing.effectivePricePerKm)
-      ? Math.round(routeDistance * pricing.effectivePricePerKm * 100) / 100
+      ? perPersonDisplayPrice(routeDistance, pricing, {
+          serviceType,
+          rideMode,
+        })
       : (selectedRoute?.shuttle.price ?? 0);
 
-  const totalPrice = perPersonPrice * totalPassengers;
+  const totalPrice = totalTripPrice(unitPrice, totalPassengers, {
+    serviceType,
+    rideMode,
+  });
 
   const validateContact = () => {
     const errors = { email: "", phone: "" };
@@ -266,10 +293,10 @@ function BookingPageInner() {
       toast.error("Add at least one passenger", "");
       return;
     }
-    if (totalPassengers > MAX_TOTAL_PASSENGERS) {
+    if (totalPassengers > maxPassengers) {
       toast.error(
         "Passenger limit reached",
-        `You can book up to ${MAX_TOTAL_PASSENGERS} passengers per request.`,
+        `You can book up to ${maxPassengers} passengers for this service.`,
       );
       return;
     }
@@ -292,6 +319,8 @@ function BookingPageInner() {
       returnTime: tripType === "ROUND_TRIP" ? returnTime : undefined,
       passengerDetails,
       price: totalPrice,
+      serviceType,
+      ...(rideMode && { rideMode }),
     };
 
     const contactInfo = {
@@ -378,18 +407,26 @@ function BookingPageInner() {
           >
             {/* ── Left column ── */}
             <div className="lg:col-span-2 space-y-6">
-              {/* Selected shuttle */}
+              {/* Selected service */}
               <Card>
                 <CardHeader>
-                  <CardTitle>Selected Shuttle</CardTitle>
+                  <CardTitle>
+                    {isDoor2Gate ? "Selected car service" : "Selected Shuttle"}
+                  </CardTitle>
                   <CardDescription>
-                    You&apos;ve selected the following shuttle
+                    {isDoor2Gate
+                      ? "Door-to-door car transfer for your trip"
+                      : "You've selected the following shuttle"}
                   </CardDescription>
                 </CardHeader>
                 <CardContent>
                   <div className="flex items-start gap-4 p-4 bg-muted/50 rounded-lg">
                     <div className="w-12 h-12 rounded-full bg-primary/10 flex items-center justify-center shrink-0">
-                      <Bus className="h-6 w-6 text-primary" />
+                      {isDoor2Gate ? (
+                        <Car className="h-6 w-6 text-primary" />
+                      ) : (
+                        <Bus className="h-6 w-6 text-primary" />
+                      )}
                     </div>
                     <div className="flex-1">
                       <div className="flex justify-between items-start">
@@ -399,14 +436,20 @@ function BookingPageInner() {
                           </h3>
                           <p className="text-flibco-body text-muted-foreground">
                             {shuttle.vehicleType}
+                            {isDoor2Gate && rideMode && (
+                              <span className="block text-flibco-sm mt-0.5">
+                                {serviceLabel(serviceType)} ·{" "}
+                                {rideModeLabel(rideMode)}
+                              </span>
+                            )}
                           </p>
                         </div>
                         <div className="text-right">
                           <div className="text-2xl font-bold text-primary">
-                            {perPersonPrice.toLocaleString()} Euro
+                            {unitPrice.toLocaleString()} Euro
                           </div>
                           <div className="text-flibco-sm text-muted-foreground">
-                            per person
+                            {isPrivateCar ? "per vehicle" : "per person"}
                             {routeDistance > 0 && pricing && (
                               <span className="block text-flibco-sm mt-0.5 opacity-80">
                                 {pricing.season.charAt(0)}
@@ -751,7 +794,7 @@ function BookingPageInner() {
                           </SelectTrigger>
                           <SelectContent>
                             {Array.from(
-                              { length: MAX_TOTAL_PASSENGERS - MIN_ADULTS + 1 },
+                              { length: maxPassengers - MIN_ADULTS + 1 },
                               (_, i) => MIN_ADULTS + i,
                             ).map((n) => (
                               <SelectItem key={n} value={n.toString()}>
@@ -776,7 +819,7 @@ function BookingPageInner() {
                             {Array.from(
                               {
                                 length:
-                                  Math.max(0, MAX_TOTAL_PASSENGERS - adults) + 1,
+                                  Math.max(0, maxPassengers - adults) + 1,
                               },
                               (_, i) => i,
                             ).map((n) => (
@@ -831,8 +874,16 @@ function BookingPageInner() {
                     <div className="flex justify-between text-flibco-body">
                       <span className="text-muted-foreground">Base fare</span>
                       <span>
-                        {perPersonPrice.toLocaleString()} Euro ×{" "}
-                        {totalPassengers}
+                        {isPrivateCar ? (
+                          <>
+                            {unitPrice.toLocaleString()} Euro (vehicle)
+                          </>
+                        ) : (
+                          <>
+                            {unitPrice.toLocaleString()} Euro ×{" "}
+                            {totalPassengers}
+                          </>
+                        )}
                       </span>
                     </div>
                     {isLongDistanceRoute && (
@@ -851,7 +902,11 @@ function BookingPageInner() {
 
                   <div className="bg-muted/50 rounded-lg p-4 space-y-2 text-flibco-body">
                     <div className="flex items-center gap-2">
-                      <Bus className="h-4 w-4 text-primary" />
+                      {isDoor2Gate ? (
+                        <Car className="h-4 w-4 text-primary" />
+                      ) : (
+                        <Bus className="h-4 w-4 text-primary" />
+                      )}
                       <span>
                         {shuttle.provider} · {shuttle.vehicleType}
                       </span>
@@ -870,7 +925,7 @@ function BookingPageInner() {
                       </span>
                     </div>
                     <p className="text-flibco-sm text-muted-foreground">
-                      Max {MAX_TOTAL_PASSENGERS} passengers per booking request.
+                      Max {maxPassengers} passengers for this service.
                     </p>
                     {routeDistance > 0 && (
                       <div className="flex items-center gap-2">

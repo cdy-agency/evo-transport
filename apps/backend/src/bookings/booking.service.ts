@@ -13,6 +13,8 @@ import {
   UserRole,
   AccountStatus,
   MessageSenderType,
+  ServiceType,
+  RideMode,
 } from '@prisma/client';
 import { MailerService } from 'src/mailer/mailer.service';
 import {
@@ -97,6 +99,40 @@ export class BookingService {
     return booking.guestEmail || booking.user?.email || null;
   }
 
+  private resolveServiceFields(dto: {
+    serviceType?: ServiceType;
+    rideMode?: RideMode;
+    passengerDetails: unknown[];
+  }): { serviceType: ServiceType; rideMode: RideMode | null } {
+    const serviceType = dto.serviceType ?? ServiceType.SHUTTLE_BUS;
+    const count = dto.passengerDetails.length;
+
+    if (serviceType === ServiceType.DOOR2GATE) {
+      const rideMode = dto.rideMode ?? RideMode.PRIVATE;
+      const max = rideMode === RideMode.PRIVATE ? 4 : 8;
+      if (count > max) {
+        throw new BadRequestException(
+          `Door2Gate ${rideMode.toLowerCase()} allows up to ${max} passengers`,
+        );
+      }
+      return { serviceType, rideMode };
+    }
+
+    if (dto.rideMode) {
+      throw new BadRequestException(
+        'rideMode applies only when serviceType is DOOR2GATE',
+      );
+    }
+
+    if (count > 80) {
+      throw new BadRequestException(
+        'Shuttle bookings allow up to 80 passengers',
+      );
+    }
+
+    return { serviceType, rideMode: null };
+  }
+
   private mapBookingToResponse(booking: any) {
     const passengerDetails = this.parsePassengerDetails(
       booking.passengerDetails,
@@ -110,6 +146,8 @@ export class BookingService {
       guestPhone: booking.guestPhone,
       userType: booking.userId ? 'REGISTERED' : 'GUEST',
       tripType: booking.tripType,
+      serviceType: booking.serviceType ?? ServiceType.SHUTTLE_BUS,
+      rideMode: booking.rideMode ?? null,
       fromLocation: booking.fromLocation,
       toLocation: booking.toLocation,
       fromCode: booking.fromCode,
@@ -164,6 +202,8 @@ export class BookingService {
     if (!dto.passengerDetails?.length)
       throw new BadRequestException('Passenger details are required');
 
+    const { serviceType, rideMode } = this.resolveServiceFields(dto);
+
     const booking = await this.prisma.booking.create({
       data: {
         bookingReference: this.generateReference('EVO'),
@@ -173,6 +213,8 @@ export class BookingService {
         guestName: dto.guestName,
         guestPhone: dto.guestPhone,
         tripType: dto.tripType,
+        serviceType,
+        rideMode,
         fromLocation: dto.fromLocation,
         toLocation: dto.toLocation,
         fromCode: dto.fromCode,
@@ -327,6 +369,8 @@ export class BookingService {
 
     if (!customerEmail) throw new BadRequestException('Email is required');
 
+    const { serviceType, rideMode } = this.resolveServiceFields(dto);
+
     const requestId = this.generateReference('REQ');
     const passengerList = dto.passengerDetails
       .map(
@@ -346,6 +390,8 @@ export class BookingService {
         guestName: customerName,
         guestPhone: customerPhone,
         tripType: dto.tripType,
+        serviceType,
+        rideMode,
         fromLocation: dto.fromLocation,
         toLocation: dto.toLocation,
         fromCode: dto.fromCode,

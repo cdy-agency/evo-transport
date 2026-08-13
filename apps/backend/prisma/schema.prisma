@@ -55,6 +55,16 @@ enum TripType {
   ROUND_TRIP
 }
 
+enum ServiceType {
+  SHUTTLE_BUS
+  DOOR2GATE
+}
+
+enum RideMode {
+  PRIVATE
+  SHARED
+}
+
 // NEW: who sent a message in the booking chat
 enum MessageSenderType {
   ADMIN
@@ -167,6 +177,8 @@ model Booking {
 
   // Trip details
   tripType      TripType
+  serviceType   ServiceType @default(SHUTTLE_BUS)
+  rideMode      RideMode?
   fromLocation  String
   toLocation    String
   distance      String?
@@ -218,6 +230,7 @@ model Booking {
   @@index([status])
   @@index([createdAt])
   @@index([departureDate])
+  @@index([serviceType])
   @@map("bookings")
 }
 
@@ -282,6 +295,14 @@ model PricingSettings {
   summerPricePerKm   Decimal  @default(1.35) @db.Decimal(12, 4)
   autumnPricePerKm   Decimal  @default(1.15) @db.Decimal(12, 4)
   winterPricePerKm   Decimal  @default(1.05) @db.Decimal(12, 4)
+  door2GatePrivateSpringPricePerKm Decimal @default(2.00) @db.Decimal(12, 4)
+  door2GatePrivateSummerPricePerKm Decimal @default(2.25) @db.Decimal(12, 4)
+  door2GatePrivateAutumnPricePerKm Decimal @default(2.00) @db.Decimal(12, 4)
+  door2GatePrivateWinterPricePerKm Decimal @default(1.90) @db.Decimal(12, 4)
+  door2GateSharedSpringPricePerKm  Decimal @default(1.55) @db.Decimal(12, 4)
+  door2GateSharedSummerPricePerKm  Decimal @default(1.75) @db.Decimal(12, 4)
+  door2GateSharedAutumnPricePerKm  Decimal @default(1.55) @db.Decimal(12, 4)
+  door2GateSharedWinterPricePerKm  Decimal @default(1.45) @db.Decimal(12, 4)
   currency           Currency @default(EUR)
   updatedAt          DateTime @updatedAt
 

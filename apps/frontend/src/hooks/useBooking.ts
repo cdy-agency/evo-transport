@@ -11,6 +11,7 @@ import {
   GuestReplyRequest,
 } from "@/types/booking.types";
 import type { PassengerDetail } from "@/types/passenger.types";
+import type { ServiceType, RideMode } from "@/types/enum";
 import { bookingApi, LongDistanceRequest } from "@/lib/api/booking.api";
 import { format } from "date-fns";
 
@@ -314,6 +315,8 @@ export function mapFormToBookingRequest(
     passengerDetails: PassengerDetail[];
     price: number;
     distance?: string;
+    serviceType?: ServiceType;
+    rideMode?: RideMode;
   },
   userInfo?: { email?: string; name?: string; phone: string },
 ): CreateBookingRequest {
@@ -322,6 +325,8 @@ export function mapFormToBookingRequest(
     ...(userInfo?.name && { guestName: userInfo.name }),
     guestPhone: userInfo?.phone ?? "",
     tripType: formData.tripType === "oneWay" ? "ONE_WAY" : "ROUND_TRIP",
+    ...(formData.serviceType && { serviceType: formData.serviceType }),
+    ...(formData.rideMode && { rideMode: formData.rideMode }),
     fromLocation: formData.fromLocation,
     toLocation: formData.toLocation,
     fromCode: formData.fromCode,
@@ -359,6 +364,8 @@ export function mapFormToLongDistanceRequest(
     price: number;
     distance: number;
     message?: string;
+    serviceType?: ServiceType;
+    rideMode?: RideMode;
   },
   userInfo?: { email?: string; name?: string; phone: string },
 ): LongDistanceRequest {
@@ -367,6 +374,8 @@ export function mapFormToLongDistanceRequest(
     ...(userInfo?.name && { guestName: userInfo.name }),
     guestPhone: userInfo?.phone ?? "",
     tripType: formData.tripType === "oneWay" ? "ONE_WAY" : "ROUND_TRIP",
+    ...(formData.serviceType && { serviceType: formData.serviceType }),
+    ...(formData.rideMode && { rideMode: formData.rideMode }),
     fromLocation: formData.fromLocation,
     toLocation: formData.toLocation,
     fromCode: formData.fromCode,

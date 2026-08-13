@@ -2,6 +2,8 @@
 
 import { useState, useCallback, useEffect } from "react";
 import { usePricingSettings } from "@/hooks/usePricingSettings";
+import { calculateRoutePrice } from "@/lib/booking/route-pricing";
+import type { RideMode, ServiceType } from "@/lib/booking/service-types";
 
 export interface MapLocation {
   name: string;
@@ -28,6 +30,13 @@ export interface RoutePriceResult {
   isLongDistance: boolean;
 }
 
+export interface UseMapBookingOptions {
+  serviceType?: ServiceType;
+  rideMode?: RideMode;
+  passengerCount?: number;
+  departureDateIso?: string;
+}
+
 // ─── Haversine distance (km) ──────────────────────────────────────────────────
 function haversineKm(a: MapLocation, b: MapLocation): number {
   const R = 6371;
@@ -42,8 +51,9 @@ function haversineKm(a: MapLocation, b: MapLocation): number {
 }
 
 // ─── Duration estimate ────────────────────────────────────────────────────────
-function estimateDuration(km: number): string {
-  const totalMins = Math.round((km / 80) * 60);
+function estimateDuration(km: number, serviceType: ServiceType): string {
+  const speedKmh = serviceType === "DOOR2GATE" ? 70 : 80;
+  const totalMins = Math.round((km / speedKmh) * 60);
   const hours = Math.floor(totalMins / 60);
   const mins = totalMins % 60;
   if (hours === 0) return `${mins}m`;
@@ -98,12 +108,20 @@ export async function reverseGeocode(
 const FALLBACK_PRICE_PER_KM = 2;
 const FALLBACK_CURRENCY = "EUR";
 
-export function useMapBooking() {
+export function useMapBooking(options: UseMapBookingOptions = {}) {
+  const serviceType = options.serviceType ?? "SHUTTLE_BUS";
+  const rideMode = options.rideMode ?? "PRIVATE";
+  const passengerCount = Math.max(1, options.passengerCount ?? 1);
+
   const {
     data: pricing,
     isLoading: isPricingLoading,
     isError: isPricingError,
-  } = usePricingSettings();
+  } = usePricingSettings({
+    departureDateIso: options.departureDateIso,
+    serviceType,
+    rideMode: serviceType === "DOOR2GATE" ? rideMode : undefined,
+  });
 
   const [from, setFromState] = useState<MapLocation | null>(null);
   const [to, setToState] = useState<MapLocation | null>(null);
@@ -113,7 +131,6 @@ export function useMapBooking() {
   const [error, setError] = useState<string | null>(null);
   const [pinMode, setPinMode] = useState<"from" | "to">("from");
 
-  // ── Route calculation (pure frontend, no backend) ─────────────────────────
   const calculateRoute = useCallback(
     (origin: MapLocation, destination: MapLocation) => {
       setIsLoading(true);
@@ -121,19 +138,18 @@ export function useMapBooking() {
 
       try {
         const km = haversineKm(origin, destination);
-        const rateRaw = pricing?.effectivePricePerKm;
-        const rate =
-          typeof rateRaw === "number" && Number.isFinite(rateRaw) && rateRaw > 0
-            ? rateRaw
-            : FALLBACK_PRICE_PER_KM;
-        const price = Math.round(km * rate * 100) / 100;
+        const price = calculateRoutePrice(km, pricing, {
+          serviceType,
+          rideMode,
+          passengerCount,
+          fallbackRate: FALLBACK_PRICE_PER_KM,
+        });
 
         setRouteInfo({
           distance: km,
           price,
           currency: pricing?.currency ?? FALLBACK_CURRENCY,
-          estimatedDuration: estimateDuration(km),
-          // ↓ Changed from 400 → 200 to match the Brussels 200 km service area
+          estimatedDuration: estimateDuration(km, serviceType),
           isLongDistance: km > 200,
         });
       } catch {
@@ -143,15 +159,13 @@ export function useMapBooking() {
         setIsLoading(false);
       }
     },
-    [pricing?.effectivePricePerKm, pricing?.currency],
+    [pricing, serviceType, rideMode, passengerCount],
   );
 
-  // Recalculate whenever both pins change
   useEffect(() => {
     if (from && to) {
       const hasManual = from.kind === "manual" || to.kind === "manual";
       if (hasManual || !hasValidCoords(from) || !hasValidCoords(to)) {
-        // Manual free-text / link entries can continue booking without map pricing.
         setRouteInfo(null);
         setIsLoading(false);
         setError(null);
@@ -163,7 +177,6 @@ export function useMapBooking() {
     setRouteInfo(null);
   }, [from, to, calculateRoute]);
 
-  // ── Map click → reverse geocode ───────────────────────────────────────────
   const handleMapClick = useCallback(
     async (lat: number, lng: number) => {
       const token = process.env.NEXT_PUBLIC_MAPBOX_TOKEN ?? "";

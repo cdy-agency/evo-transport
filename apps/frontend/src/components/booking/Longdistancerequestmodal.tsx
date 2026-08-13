@@ -24,6 +24,7 @@ import {
   mapFormToLongDistanceRequest,
 } from "@/hooks/useBooking";
 import type { PassengerDetail } from "@/types/passenger.types";
+import type { ServiceType, RideMode } from "@/types/enum";
 import { useRouter } from "next/navigation";
 
 export interface LongDistanceBookingContext {
@@ -47,6 +48,8 @@ export interface LongDistanceBookingContext {
   wheelchairCount: number;
   // Price
   price: number;
+  serviceType?: ServiceType;
+  rideMode?: RideMode;
   // Contact
   guestEmail?: string;
   guestName?: string;
@@ -108,6 +111,8 @@ export function LongDistanceRequestModal({ isOpen, onClose, context }: Props) {
         price: context.price,
         distance: context.distance,
         message,
+        ...(context.serviceType && { serviceType: context.serviceType }),
+        ...(context.rideMode && { rideMode: context.rideMode }),
       },
       {
         email: context.guestEmail,

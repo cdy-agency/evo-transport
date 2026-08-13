@@ -284,7 +284,7 @@
   }
 
   .text-flibco-card-title {
-    font-size: clamp(2rem, 4.5vw, 2.625rem);
+    font-size: clamp(2rem, 4.5vw, 1.800rem);
     font-weight: 800;
     line-height: 1.1;
   }
@@ -303,7 +303,7 @@
 
   /* Flibco shuttle booking card */
   .flibco-booking-card {
-    --flibco-green: #7ac142;
+    --flibco-green: hsl(89 43% 55%);
     --flibco-pink: #e5007e;
     --flibco-field-bg: #f0f0f0;
     --flibco-tab-inactive: #f0f0f0;

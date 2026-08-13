@@ -1,5 +1,5 @@
 import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
-import { BookingStatus, TripType, Currency } from '@prisma/client';
+import { BookingStatus, TripType, Currency, ServiceType, RideMode } from '@prisma/client';
 
 class BookingUserDto {
   @ApiProperty() id: string;
@@ -19,6 +19,8 @@ export class BookingResponseDto {
   @ApiProperty() userType: 'REGISTERED' | 'GUEST';
 
   @ApiProperty({ enum: TripType }) tripType: TripType;
+  @ApiPropertyOptional({ enum: ServiceType }) serviceType?: ServiceType;
+  @ApiPropertyOptional({ enum: RideMode }) rideMode?: RideMode | null;
   @ApiProperty() fromLocation: string;
   @ApiProperty() toLocation: string;
   @ApiProperty() fromCode: string | null;

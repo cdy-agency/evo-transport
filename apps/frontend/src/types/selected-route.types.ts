@@ -1,5 +1,6 @@
 import type { SearchResult } from "@/types/search.types";
 import type { BookingDraftStored } from "@/lib/booking/booking-draft";
+import type { RideMode, ServiceType } from "@/lib/booking/service-types";
 
 export interface SelectedRouteStored extends BookingDraftStored {
   fromLocation: string;
@@ -9,5 +10,7 @@ export interface SelectedRouteStored extends BookingDraftStored {
   toCity: string;
   toCode?: string;
   distance?: number;
+  serviceType?: ServiceType;
+  rideMode?: RideMode;
   shuttle: SearchResult;
 }

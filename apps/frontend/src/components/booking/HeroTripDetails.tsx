@@ -14,16 +14,19 @@ import { cn } from "@/utils/utils";
 import {
   type BookingDraft,
   type TripType,
-  MAX_TOTAL_PASSENGERS,
   MIN_ADULTS,
   clampPassengers,
   formatPassengerSummary,
 } from "@/lib/booking/booking-draft";
+import type { RideMode, ServiceType } from "@/lib/booking/service-types";
 import { FlibcoCalendarIcon, FlibcoTravellerIcon } from "./flibcoIcons";
 
 type HeroTripDetailsProps = {
   draft: BookingDraft;
   onChange: (draft: BookingDraft) => void;
+  maxPassengers?: number;
+  serviceType?: ServiceType;
+  rideMode?: RideMode;
 };
 
 const fieldClass =
@@ -143,13 +146,20 @@ function CounterRow({
   );
 }
 
-export function HeroTripDetails({ draft, onChange }: HeroTripDetailsProps) {
-  const clamped = clampPassengers(draft);
+export function HeroTripDetails({
+  draft,
+  onChange,
+  maxPassengers = 80,
+  serviceType = "SHUTTLE_BUS",
+  rideMode = "PRIVATE",
+}: HeroTripDetailsProps) {
+  const clampOpts = { serviceType, rideMode };
+  const clamped = clampPassengers(draft, clampOpts);
   const totalPassengers = clamped.adults + clamped.children;
   const isReturn = draft.tripType === "ROUND_TRIP";
 
   const update = (patch: Partial<BookingDraft>) => {
-    onChange(clampPassengers({ ...draft, ...patch }));
+    onChange(clampPassengers({ ...draft, ...patch }, clampOpts));
   };
 
   const setTripType = (tripType: TripType) => {
@@ -179,12 +189,12 @@ export function HeroTripDetails({ draft, onChange }: HeroTripDetailsProps) {
               className={cn(
                 "flex h-[18px] w-[18px] items-center justify-center rounded-full border-2 transition-colors",
                 draft.tripType === value
-                  ? "border-[#7ac142]"
-                  : "border-[#7ac142]/50",
+                  ? "border-[hsl(89_43%_55%)]"
+                  : "border-[hsl(89_43%_55%)]/50",
               )}
             >
               {draft.tripType === value && (
-                <span className="h-2.5 w-2.5 rounded-full bg-[#7ac142]" />
+                <span className="h-2.5 w-2.5 rounded-full bg-[hsl(89_43%_55%)]" />
               )}
             </span>
             <input
@@ -250,7 +260,7 @@ export function HeroTripDetails({ draft, onChange }: HeroTripDetailsProps) {
               label="Adult"
               value={clamped.adults}
               min={MIN_ADULTS}
-              max={MAX_TOTAL_PASSENGERS - clamped.children}
+              max={maxPassengers - clamped.children}
               onDecrement={() => update({ adults: clamped.adults - 1 })}
               onIncrement={() => update({ adults: clamped.adults + 1 })}
             />
@@ -258,7 +268,7 @@ export function HeroTripDetails({ draft, onChange }: HeroTripDetailsProps) {
               label="Child"
               value={clamped.children}
               min={0}
-              max={MAX_TOTAL_PASSENGERS - clamped.adults}
+              max={maxPassengers - clamped.adults}
               onDecrement={() => update({ children: clamped.children - 1 })}
               onIncrement={() => update({ children: clamped.children + 1 })}
             />

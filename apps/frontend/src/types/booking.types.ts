@@ -1,4 +1,4 @@
-import { BookingStatus, Currency, TripType, UserType } from "./enum";
+import { BookingStatus, Currency, TripType, UserType, ServiceType, RideMode } from "./enum";
 import type { PassengerDetail } from "./passenger.types";
 
 // ─── Request Types ────────────────────────────────────────────────────────────
@@ -8,6 +8,8 @@ export interface CreateBookingRequest {
   guestName?: string;
   guestPhone: string;
   tripType: TripType;
+  serviceType?: ServiceType;
+  rideMode?: RideMode;
   fromLocation: string;
   toLocation: string;
   fromCode?: string;
@@ -91,6 +93,8 @@ export interface Booking {
 
   // Booking details
   tripType: TripType;
+  serviceType?: ServiceType;
+  rideMode?: RideMode | null;
   fromLocation: string;
   toLocation: string;
   fromCode: string | null;

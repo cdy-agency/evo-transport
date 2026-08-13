@@ -1,5 +1,6 @@
 import { BadRequestException, Controller, Get, Query } from '@nestjs/common';
 import { ApiOperation, ApiQuery, ApiTags } from '@nestjs/swagger';
+import { RideMode, ServiceType } from '@prisma/client';
 import { Public } from 'src/common/decorators/public.decorator';
 import { PricingSettingsService } from './pricing-settings.service';
 
@@ -11,14 +12,29 @@ export class SettingsPublicController {
   @Public()
   @Get('pricing')
   @ApiOperation({
-    summary: 'Public seasonal price-per-km (Europe meteorological seasons)',
+    summary: 'Public seasonal price-per-km (shuttle or Door2Gate car service)',
   })
   @ApiQuery({
     name: 'departureDate',
     required: false,
-    description: 'YYYY-MM-DD — season (and effective rate) follow this date',
+    description: 'YYYY-MM-DD — season follows this date',
   })
-  getPricing(@Query('departureDate') departureDate?: string) {
+  @ApiQuery({
+    name: 'serviceType',
+    required: false,
+    enum: ServiceType,
+  })
+  @ApiQuery({
+    name: 'rideMode',
+    required: false,
+    enum: RideMode,
+    description: 'PRIVATE or SHARED when serviceType is DOOR2GATE',
+  })
+  getPricing(
+    @Query('departureDate') departureDate?: string,
+    @Query('serviceType') serviceType?: ServiceType,
+    @Query('rideMode') rideMode?: RideMode,
+  ) {
     if (
       departureDate &&
       !/^\d{4}-\d{2}-\d{2}$/.test(departureDate)
@@ -27,6 +43,25 @@ export class SettingsPublicController {
         'departureDate must be in YYYY-MM-DD format',
       );
     }
-    return this.pricing.getPublicPricing(departureDate);
+
+    if (serviceType && !Object.values(ServiceType).includes(serviceType)) {
+      throw new BadRequestException('Invalid serviceType');
+    }
+
+    if (rideMode && !Object.values(RideMode).includes(rideMode)) {
+      throw new BadRequestException('Invalid rideMode');
+    }
+
+    if (serviceType === ServiceType.SHUTTLE_BUS && rideMode) {
+      throw new BadRequestException(
+        'rideMode applies only when serviceType is DOOR2GATE',
+      );
+    }
+
+    return this.pricing.getPublicPricing({
+      departureDateIso: departureDate,
+      serviceType,
+      rideMode,
+    });
   }
 }

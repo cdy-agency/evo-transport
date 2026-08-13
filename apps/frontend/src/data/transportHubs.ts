@@ -47,7 +47,7 @@ const HUBS: HubDef[] = [
     id: "be-crl-airport",
     listTitle: "Charleroi Airport (CRL)",
     listSubtitle:
-      "Brussels South Charleroi Airport — Shuttle bus terminal (in front of terminal 1)",
+      "Brussels South Charleroi Airport — Greenbus shuttle terminal (in front of terminal 1)",
     name: "Brussels South Charleroi Airport, Belgium",
     city: "Charleroi",
     country: "Belgium",

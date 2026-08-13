@@ -1,5 +1,5 @@
 // src/booking/dto/long-distance-request.dto.ts
-import { ApiProperty } from '@nestjs/swagger';
+import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
 import {
   IsString,
   IsNumber,
@@ -13,7 +13,7 @@ import {
   IsNotEmpty,
 } from 'class-validator';
 import { Type } from 'class-transformer';
-import { TripType, Currency } from '@prisma/client';
+import { TripType, Currency, ServiceType, RideMode } from '@prisma/client';
 import { PassengerDetailDto } from './create-booking.dto';
 
 export class LongDistanceRequestDto {
@@ -36,6 +36,16 @@ export class LongDistanceRequestDto {
   @IsEnum(TripType)
   @IsNotEmpty()
   tripType: TripType;
+
+  @ApiPropertyOptional({ enum: ServiceType, default: ServiceType.SHUTTLE_BUS })
+  @IsOptional()
+  @IsEnum(ServiceType)
+  serviceType?: ServiceType;
+
+  @ApiPropertyOptional({ enum: RideMode })
+  @IsOptional()
+  @IsEnum(RideMode)
+  rideMode?: RideMode;
 
   @ApiProperty({ example: 'Kigali International Airport' })
   @IsString()

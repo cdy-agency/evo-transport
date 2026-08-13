@@ -7,6 +7,7 @@ import {
   AlertTriangle,
   Loader2,
   Bus,
+  Car,
 } from "lucide-react";
 
 import { Button } from "@/components/ui/button";
@@ -17,6 +18,8 @@ import { LocationSearchInput } from "./Locationsearchinput";
 import { LocationSearchResultsPanel } from "./LocationSearchResultsPanel";
 import { HeroTripDetails } from "./HeroTripDetails";
 import type { BookingDraft } from "@/lib/booking/booking-draft";
+import type { RideMode, ServiceType } from "@/lib/booking/service-types";
+import { maxPassengersForService } from "@/lib/booking/service-types";
 
 export type MapBookingControlsProps = {
   from: MapLocation | null;
@@ -34,6 +37,10 @@ export type MapBookingControlsProps = {
   canContinueBooking: boolean;
   tripDraft: BookingDraft;
   onTripDraftChange: (draft: BookingDraft) => void;
+  serviceType: ServiceType;
+  rideMode: RideMode;
+  onServiceTypeChange: (serviceType: ServiceType) => void;
+  onRideModeChange: (rideMode: RideMode) => void;
   onBookNow: () => void;
   onClearAll: () => void;
   className?: string;
@@ -51,6 +58,40 @@ function useIsLg() {
   return isLg;
 }
 
+function RideModeOption({
+  value,
+  label,
+  checked,
+  onChange,
+}: {
+  value: RideMode;
+  label: string;
+  checked: boolean;
+  onChange: (value: RideMode) => void;
+}) {
+  return (
+    <label className="flex items-center gap-2.5 cursor-pointer select-none">
+      <span
+        className={cn(
+          "flex h-[18px] w-[18px] items-center justify-center rounded-full border-2 transition-colors",
+          checked ? "border-[hsl(89_43%_55%)]" : "border-[hsl(89_43%_55%)]/50",
+        )}
+      >
+        {checked && <span className="h-2.5 w-2.5 rounded-full bg-[hsl(89_43%_55%)]" />}
+      </span>
+      <input
+        type="radio"
+        name="hero-ride-mode"
+        value={value}
+        checked={checked}
+        onChange={() => onChange(value)}
+        className="sr-only"
+      />
+      <span className="text-[15px] font-normal text-[#666]">{label}</span>
+    </label>
+  );
+}
+
 export function MapBookingControls({
   from,
   to,
@@ -66,9 +107,15 @@ export function MapBookingControls({
   canContinueBooking,
   tripDraft,
   onTripDraftChange,
+  serviceType,
+  rideMode,
+  onServiceTypeChange,
+  onRideModeChange,
   onBookNow,
   className,
 }: MapBookingControlsProps) {
+  const isDoor2Gate = serviceType === "DOOR2GATE";
+  const maxPassengers = maxPassengersForService(serviceType, rideMode);
   const isLg = useIsLg();
   const wrapperRef = useRef<HTMLDivElement>(null);
   const [openField, setOpenField] = useState<"departure" | "destination" | null>(
@@ -101,6 +148,15 @@ export function MapBookingControls({
     openField === "departure" ? ("departure" as const) : ("destination" as const);
   const activeLabel = openField === "departure" ? "Departure" : "Destination";
 
+  const fromLabel = isDoor2Gate ? "Pick up location" : "From / Departure";
+  const toLabel = isDoor2Gate ? "Drop off location" : "To / Arrival";
+  const fromPlaceholder = isDoor2Gate
+    ? "Your address or hotel…"
+    : "Airport, station, or city…";
+  const toPlaceholder = isDoor2Gate
+    ? "Airport or destination…"
+    : "Airport, station, or city…";
+
   return (
     <div ref={wrapperRef} className={cn("relative overflow-visible", className)}>
       <div
@@ -110,38 +166,78 @@ export function MapBookingControls({
           sidePanelOpen ? "lg:rounded-r-none lg:border-r-0" : "",
         )}
       >
-        {/* Header — keep existing bus icon */}
-        <div className="shrink-0 flex items-center gap-3 px-5 pt-5 pb-1">
-          <div className="flex h-11 w-11 items-center justify-center rounded-xl bg-[#7ac142]/15 shrink-0">
-            <Bus className="h-6 w-6 text-[#7ac142]" />
+        <div className="shrink-0 flex items-center gap-3 px-5 pt-5 pb-3 mb-1">
+          <div className="flex h-11 w-11 items-center justify-center rounded-xl bg-[hsl(89_43%_55%)]/15 shrink-0">
+            {isDoor2Gate ? (
+              <Car className="h-6 w-6 text-[hsl(89_43%_55%)]" />
+            ) : (
+              <Bus className="h-6 w-6 text-[hsl(89_43%_55%)]" />
+            )}
           </div>
-          <p className="text-flibco-card-title lowercase text-[#7ac142]">
-            shuttle bus
-          </p>
+          <div>
+            <p className="text-flibco-card-title lowercase text-[hsl(89_43%_55%)]">
+              {isDoor2Gate ? "door2gate" : "greenbus shuttle"}
+            </p>
+            <p className="text-[13px] text-[#666] mt-0.5">
+              {isDoor2Gate
+                ? "Pick-up and drop-off car service"
+                : "Shared shuttle between hubs"}
+            </p>
+          </div>
         </div>
 
-        {/* Flibco tabs */}
-        <div className="px-5 pb-4">
+        <div className="px-5 pb-4 pt-1">
           <div className="flex rounded-lg overflow-hidden text-[15px] font-semibold">
-            <span className="flibco-tab-active flex-1 py-2.5 text-center rounded-l-lg">
-              Shuttle Bus
-            </span>
-            <span
-              className="flibco-tab-inactive flex-1 py-2.5 text-center rounded-r-lg opacity-60 cursor-default"
-              aria-disabled
+            <button
+              type="button"
+              onClick={() => onServiceTypeChange("SHUTTLE_BUS")}
+              className={cn(
+                "flex-1 py-2.5 text-center rounded-l-lg transition-colors",
+                serviceType === "SHUTTLE_BUS"
+                  ? "flibco-tab-active"
+                  : "flibco-tab-inactive hover:bg-[#f5f5f5]",
+              )}
             >
-              Door2Gate
-            </span>
+              Greenbus shuttle
+            </button>
+            <button
+              type="button"
+              onClick={() => onServiceTypeChange("DOOR2GATE")}
+              className={cn(
+                "flex-1 py-2.5 text-center rounded-r-lg transition-colors",
+                serviceType === "DOOR2GATE"
+                  ? "flibco-tab-active"
+                  : "flibco-tab-inactive hover:bg-[#f5f5f5]",
+              )}
+            >
+              Door to gate greentaxi
+            </button>
           </div>
         </div>
 
         <div className="px-5 pb-3">
           <div className="flex flex-col gap-3">
-            {/* Location group — single bordered block like Flibco */}
+            {isDoor2Gate && (
+              <div className="flex flex-wrap items-center gap-x-6 gap-y-1">
+                <RideModeOption
+                  value="PRIVATE"
+                  label="Private car"
+                  checked={rideMode === "PRIVATE"}
+                  onChange={onRideModeChange}
+                />
+                <RideModeOption
+                  value="SHARED"
+                  label="Shared car"
+                  checked={rideMode === "SHARED"}
+                  onChange={onRideModeChange}
+                />
+              </div>
+            )}
+
             <div className="relative rounded-lg border border-[#e5e5e5] overflow-hidden bg-[#f0f0f0]">
               <LocationSearchInput
-                label="From / Departure"
-                placeholder="Airport, station, or city…"
+                label={fromLabel}
+                placeholder={fromPlaceholder}
                 value={from}
                 onChange={setFrom}
                 variant="departure"
@@ -154,8 +250,8 @@ export function MapBookingControls({
               />
 
               <LocationSearchInput
-                label="To / Arrival"
-                placeholder="Airport, station, or city…"
+                label={toLabel}
+                placeholder={toPlaceholder}
                 value={to}
                 onChange={setTo}
                 variant="destination"
@@ -175,15 +271,21 @@ export function MapBookingControls({
                 disabled={!from && !to}
                 title="Swap locations"
                 className="absolute right-2.5 top-1/2 -translate-y-1/2 z-10 flex h-8 w-8 items-center justify-center
-                           rounded-full border-2 border-[#7ac142] bg-white text-[#7ac142]
-                           hover:bg-[#7ac142]/10 transition-all
+                           rounded-full border-2 border-[hsl(89_43%_55%)] bg-white text-[hsl(89_43%_55%)]
+                           hover:bg-[hsl(89_43%_55%)]/10 transition-all
                            disabled:opacity-40 disabled:cursor-not-allowed"
               >
                 <ArrowLeftRight className="h-3.5 w-3.5" />
               </button>
             </div>
 
-            <HeroTripDetails draft={tripDraft} onChange={onTripDraftChange} />
+            <HeroTripDetails
+              draft={tripDraft}
+              onChange={onTripDraftChange}
+              maxPassengers={maxPassengers}
+              serviceType={serviceType}
+              rideMode={rideMode}
+            />
 
             <AnimatePresence initial={false}>
               {(isLoading || error || (bothSelected && hasManualEntry)) && (
@@ -208,7 +310,7 @@ export function MapBookingControls({
                   ) : routeInfo?.isLongDistance ? (
                     <p className="flex items-center gap-1 text-flibco-sm text-amber-700 py-0.5">
                       <AlertTriangle className="h-3 w-3 shrink-0" />
-                      Over 400 km — approval needed.
+                      Over 200 km — approval needed.
                     </p>
                   ) : null}
                 </motion.div>
@@ -217,7 +319,6 @@ export function MapBookingControls({
           </div>
         </div>
 
-        {/* Continue — platform green */}
         <div className="shrink-0 px-5 pb-5 pt-3">
           <Button
             variant="default"

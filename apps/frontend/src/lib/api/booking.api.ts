@@ -40,6 +40,8 @@ export interface LongDistanceRequest {
   fromCity?: string;
   toCity?: string;
   tripType: "ONE_WAY" | "ROUND_TRIP";
+  serviceType?: "SHUTTLE_BUS" | "DOOR2GATE";
+  rideMode?: "PRIVATE" | "SHARED";
   departureDate: string;
   returnDate?: string;
   departureTime: string;

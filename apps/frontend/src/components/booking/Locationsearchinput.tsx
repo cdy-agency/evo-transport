@@ -72,12 +72,12 @@ export function LocationSearchInput({
   const accent =
     variant === "departure"
       ? {
-          ring: "ring-[#7ac142]/40",
-          borderOpen: "ring-2 ring-[#7ac142]/35",
+          ring: "ring-[hsl(89_43%_55%)]/40",
+          borderOpen: "ring-2 ring-[hsl(89_43%_55%)]/35",
         }
       : {
-          ring: "ring-[#7ac142]/40",
-          borderOpen: "ring-2 ring-[#7ac142]/35",
+          ring: "ring-[hsl(89_43%_55%)]/40",
+          borderOpen: "ring-2 ring-[hsl(89_43%_55%)]/35",
         };
 
   const panelProps = {
