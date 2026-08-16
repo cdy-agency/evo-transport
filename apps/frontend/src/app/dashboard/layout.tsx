@@ -44,7 +44,7 @@ export default function DashboardLayout({
     <SearchProvider>
       <div className="min-h-screen bg-muted">
         <DashboardSidebar />
-        <div className="lg:pl-64 flex flex-col min-h-screen">
+        <div className="lg:pl-56 flex flex-col min-h-screen">
           <DashboardTopbar />
           <main className="flex-1 p-6 overflow-auto">{children}</main>
         </div>

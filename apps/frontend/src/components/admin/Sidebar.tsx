@@ -67,22 +67,19 @@ function SidebarContent({ onNavClick }: { onNavClick?: () => void }) {
   return (
     <div className="flex flex-col h-full">
       {/* Logo */}
-      <div className="flex items-center gap-3 px-6 py-5 border-b border-border shrink-0">
-        <div className="w-9 h-9 rounded-xl bg-primary flex items-center justify-center shadow-sm">
-          <Link href="/" className="relative shrink-0 group">
+      <div className="flex items-center justify-start px-4 py-5 border-b border-border shrink-0">
+        <Link href="/" className="flex items-center">
+          <div className="relative flex items-center justify-center w-12 h-12 overflow-hidden rounded-full bg-[#8bd8a6] shadow-sm ring-2 ring-[#8bd8a6]/40">
             <Image
               src="/eco-logo-nobg.png"
-              alt="EVO Transport"
-              width={72}
-              height={36}
-              className="object-contain transition-transform duration-300 group-hover:scale-105"
+              alt="ECO Transport"
+              width={52}
+              height={52}
+              className="h-full w-full object-cover"
               priority
             />
-          </Link>
-        </div>
-        <span className="font-bold text-lg text-primary tracking-tight">
-          ECO-TRANSPORT
-        </span>
+          </div>
+        </Link>
       </div>
 
       {/* Nav */}
@@ -169,7 +166,7 @@ export function Sidebar() {
       </button>
 
       {/* ── Desktop: fixed sidebar ── */}
-      <aside className="hidden lg:flex w-64 fixed inset-y-0 left-0 z-30 bg-card border-r border-border flex-col">
+      <aside className="hidden lg:flex w-56 fixed inset-y-0 left-0 z-30 bg-card border-r border-border flex-col">
         <SidebarContent />
       </aside>
 

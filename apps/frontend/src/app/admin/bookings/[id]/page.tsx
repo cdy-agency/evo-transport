@@ -10,6 +10,7 @@ import Link from "next/link";
 import {
   ArrowLeft,
   Bus,
+  Car,
   Calendar,
   Clock,
   MapPin,
@@ -77,6 +78,11 @@ import type { BookingMessage } from "@/types/booking.types";
 import { cn } from "@/utils/utils";
 import { Label } from "@radix-ui/react-label";
 import { formatDate } from "@/utils/date-utils";
+import {
+  serviceDisplayLabel,
+  rideModeLabel,
+} from "@/lib/booking/service-types";
+import type { ServiceType } from "@/lib/booking/service-types";
 const STATUS_CONFIG: Record<
   BookingStatus,
   { label: string; color: string; icon: any }
@@ -280,6 +286,10 @@ export default function BookingDetailsPage() {
     booking.guestEmail || booking.user?.email || "No email provided";
   const customerPhone = booking.guestPhone || "Not provided";
   const customerInitials = getInitials(customerName);
+  const serviceType: ServiceType = booking.serviceType ?? "SHUTTLE_BUS";
+  const isDoor2Gate = serviceType === "DOOR2GATE";
+  const rideMode = booking.rideMode ?? undefined;
+  const isPrivateCar = isDoor2Gate && rideMode === "PRIVATE";
 
   return (
     <div className="space-y-6">
@@ -295,7 +305,7 @@ export default function BookingDetailsPage() {
             <ArrowLeft className="h-4 w-4" />
           </Button>
           <div>
-            <h1 className="text-2xl font-bold text-foreground flex items-center gap-3">
+            <h1 className="text-2xl font-bold text-foreground flex items-center gap-3 flex-wrap">
               Booking Details
               <Badge
                 variant="outline"
@@ -307,6 +317,16 @@ export default function BookingDetailsPage() {
                 <StatusIcon className="w-3 h-3 mr-1" />
                 {STATUS_CONFIG[booking.status].label}
               </Badge>
+              {isDoor2Gate && (
+                <Badge
+                  variant="outline"
+                  className="text-xs bg-[#7ac142]/10 text-[#4a8f2a] border-[#7ac142]/30"
+                >
+                  <Car className="w-3 h-3 mr-1" />
+                  {serviceDisplayLabel(serviceType)}
+                  {rideMode ? ` · ${rideModeLabel(rideMode)}` : ""}
+                </Badge>
+              )}
             </h1>
             <p className="text-sm text-muted-foreground mt-1">
               Reference:{" "}
@@ -333,11 +353,36 @@ export default function BookingDetailsPage() {
           <Card>
             <CardHeader>
               <CardTitle className="flex items-center gap-2">
-                <Bus className="h-5 w-5 text-primary" />
+                {isDoor2Gate ? (
+                  <Car className="h-5 w-5 text-primary" />
+                ) : (
+                  <Bus className="h-5 w-5 text-primary" />
+                )}
                 Trip Details
               </CardTitle>
+              {isDoor2Gate && (
+                <CardDescription>
+                  {serviceDisplayLabel(serviceType)}
+                  {rideMode ? ` — ${rideModeLabel(rideMode)}` : ""}
+                </CardDescription>
+              )}
             </CardHeader>
             <CardContent className="space-y-6">
+              {isDoor2Gate && (
+                <div className="flex items-center gap-2 p-3 rounded-lg bg-[#7ac142]/10 border border-[#7ac142]/20">
+                  <Car className="w-4 h-4 text-[#4a8f2a] shrink-0" />
+                  <div>
+                    <p className="text-sm font-medium text-foreground">
+                      {serviceDisplayLabel(serviceType)}
+                    </p>
+                    {rideMode && (
+                      <p className="text-xs text-muted-foreground">
+                        {rideModeLabel(rideMode)} door-to-door transfer
+                      </p>
+                    )}
+                  </div>
+                </div>
+              )}
               {/* Route */}
               <div className="bg-muted/30 rounded-xl p-5">
                 <div className="flex flex-col md:flex-row items-center justify-between gap-4">
@@ -672,20 +717,29 @@ export default function BookingDetailsPage() {
             </CardHeader>
             <CardContent className="space-y-4">
               <div className="flex justify-between items-center">
-                <span className="text-muted-foreground">Base fare</span>
+                <span className="text-muted-foreground">Service</span>
+                <span className="font-medium text-right">
+                  {serviceDisplayLabel(serviceType)}
+                  {rideMode ? ` · ${rideModeLabel(rideMode)}` : ""}
+                </span>
+              </div>
+              <div className="flex justify-between items-center">
+                <span className="text-muted-foreground">
+                  {isPrivateCar ? "Vehicle fare" : "Total fare"}
+                </span>
                 <span className="font-medium">
-                  {booking.price.toLocaleString()} Euro
+                  {booking.price.toLocaleString()} {booking.currency ?? "Euro"}
                 </span>
               </div>
               <div className="flex justify-between items-center">
                 <span className="text-muted-foreground">Passengers</span>
-                <span className="font-medium">× {booking.passengers}</span>
+                <span className="font-medium">{booking.passengers}</span>
               </div>
               <Separator />
               <div className="flex justify-between items-center text-lg">
                 <span className="font-semibold">Total</span>
                 <span className="font-bold text-primary">
-                  {(booking.price * booking.passengers).toLocaleString()} Euro
+                  {booking.price.toLocaleString()} {booking.currency ?? "Euro"}
                 </span>
               </div>
             </CardContent>

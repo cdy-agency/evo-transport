@@ -9,7 +9,7 @@ export default function AdminLayout({ children }: { children: React.ReactNode })
     <SearchProvider>
       <div className="min-h-screen bg-muted">
         <Sidebar />
-        <div className="lg:pl-64 flex flex-col min-h-screen">
+        <div className="lg:pl-56 flex flex-col min-h-screen">
           <Topbar placeholder="Search by booking ID, customer name, or email..." />
           <main className="flex-1 p-6 overflow-auto">
             {children}

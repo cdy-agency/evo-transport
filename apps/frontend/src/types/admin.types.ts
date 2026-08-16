@@ -1,4 +1,4 @@
-import { BookingStatus, TripType } from './enum';
+import { BookingStatus, TripType, ServiceType, RideMode } from './enum';
 import { BookingUser } from './booking.types';
 import type { PassengerDetail } from './passenger.types';
 
@@ -15,6 +15,8 @@ export interface AdminBooking {
 
   // Trip details
   tripType: TripType;
+  serviceType?: ServiceType;
+  rideMode?: RideMode | null;
   fromLocation: string;
   toLocation: string;
   fromCode: string | null;

@@ -6,7 +6,7 @@ import { cn } from "@/utils/utils";
 import { AdminBooking } from "@/types/admin.types";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Badge } from "@/components/ui/badge";
-import { Mail, User, Calendar, Clock, MapPin } from "lucide-react";
+import { Mail, User, Calendar, Clock, MapPin, Car } from "lucide-react";
 
 const STATUS_STYLES: Record<string, { bg: string; text: string; label: string }> = {
   PENDING: { bg: "bg-amber-50", text: "text-amber-600", label: "Pending" },
@@ -118,6 +118,15 @@ export function BookingsTable({ bookings, isLoading, onBookingClick }: BookingsT
                     <p className="font-medium text-foreground font-mono text-xs">
                       {booking.bookingReference}
                     </p>
+                    {booking.serviceType === "DOOR2GATE" && (
+                      <Badge
+                        variant="outline"
+                        className="mt-1.5 text-[10px] bg-[#7ac142]/10 text-[#4a8f2a] border-[#7ac142]/30"
+                      >
+                        <Car className="w-2.5 h-2.5 mr-1" />
+                        Greentaxi
+                      </Badge>
+                    )}
                     <p className="text-xs text-muted-foreground mt-1">
                       {format(new Date(booking.createdAt), 'MMM d, yyyy • HH:mm')}
                     </p>

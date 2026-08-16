@@ -31,6 +31,13 @@ export function serviceLabel(serviceType: ServiceType): string {
   return serviceType === "DOOR2GATE" ? "Door2Gate" : "Shuttle Bus";
 }
 
+/** UI label matching hero booking tabs */
+export function serviceDisplayLabel(serviceType: ServiceType): string {
+  return serviceType === "DOOR2GATE"
+    ? "Door to gate greentaxi"
+    : "Greenbus shuttle";
+}
+
 export function rideModeLabel(rideMode: RideMode): string {
   return rideMode === "PRIVATE" ? "Private car" : "Shared car";
 }
