@@ -182,6 +182,19 @@
       "aliases": ["motel one", "motel one brussels"]
     },
     {
+      "id": "be-hotel-radisson-collection-grand-place",
+      "listTitle": "Radisson Collection Grand Place Brussels",
+      "listSubtitle": "Hotel · Brussels",
+      "name": "Radisson Collection Grand Place Brussels, Belgium",
+      "city": "Brussels",
+      "country": "Belgium",
+      "countryCode": "BE",
+      "kind": "hotel",
+      "latitude": 50.8465,
+      "longitude": 4.3550,
+      "aliases": ["radisson collection", "radisson grand place", "radisson collection brussels"]
+    },
+    {
       "id": "be-hotel-casselbergh-bruges",
       "listTitle": "Grand Hotel Casselbergh",
       "listSubtitle": "Hotel · Bruges",
