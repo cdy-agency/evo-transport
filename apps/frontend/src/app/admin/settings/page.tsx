@@ -22,18 +22,15 @@ import {
 import { useAuth } from "@/lib/auth/auth-context";
 import { useUpdateProfile } from "@/lib/auth/auth-queries";
 import { usePricingSettings } from "@/hooks/usePricingSettings";
-import { settingsApi } from "@/lib/api/settings-api";
+import {
+  settingsApi,
+  type ServicePricingProfile,
+} from "@/lib/api/settings-api";
 import { toast } from "@/components/ui/toast";
 import type { Currency } from "@/types/enum";
 import type { LanguageCode } from "@/types/auth.types";
 import { ApiError } from "@/lib/query/query-client";
-
-const LANGUAGES: { value: LanguageCode; label: string }[] = [
-  { value: "EN", label: "English" },
-  { value: "FR", label: "Français" },
-  { value: "RW", label: "Kinyarwanda" },
-  { value: "SW", label: "Kiswahili" },
-];
+import { Bus, Car } from "lucide-react";
 
 const CURRENCIES: { value: Currency; label: string }[] = [
   { value: "EUR", label: "EUR" },
@@ -41,6 +38,159 @@ const CURRENCIES: { value: Currency; label: string }[] = [
   { value: "GBP", label: "GBP" },
   { value: "RWF", label: "RWF" },
 ];
+
+type ServiceFormState = {
+  baseFare: string;
+  minimumFare: string;
+  pricePerMin: string;
+  platformCost: string;
+  extraKmRate: string;
+  extraKmMaxCap: string;
+};
+
+function profileToForm(p: ServicePricingProfile): ServiceFormState {
+  return {
+    baseFare: String(p.baseFare),
+    minimumFare: p.minimumFare == null ? "" : String(p.minimumFare),
+    pricePerMin: String(p.pricePerMin),
+    platformCost: String(p.platformCost),
+    extraKmRate: String(p.extraKmRate),
+    extraKmMaxCap: String(p.extraKmMaxCap),
+  };
+}
+
+function PricingServiceForm({
+  title,
+  description,
+  icon,
+  form,
+  onChange,
+}: {
+  title: string;
+  description: string;
+  icon: React.ReactNode;
+  form: ServiceFormState;
+  onChange: (patch: Partial<ServiceFormState>) => void;
+}) {
+  return (
+    <div className="rounded-xl border border-border p-4 space-y-4">
+      <div className="flex items-start gap-3">
+        <div className="mt-0.5">{icon}</div>
+        <div>
+          <h3 className="font-semibold text-foreground">{title}</h3>
+          <p className="text-sm text-muted-foreground mt-0.5">{description}</p>
+        </div>
+      </div>
+      <div className="grid sm:grid-cols-2 gap-4">
+        <div>
+          <Label>Base fare (€)</Label>
+          <Input
+            type="number"
+            step="0.01"
+            min={0}
+            value={form.baseFare}
+            onChange={(e) => onChange({ baseFare: e.target.value })}
+            className="mt-1.5"
+          />
+        </div>
+        <div>
+          <Label>Minimum fare (€)</Label>
+          <Input
+            type="number"
+            step="0.01"
+            min={0}
+            placeholder="Unlimited — leave empty"
+            value={form.minimumFare}
+            onChange={(e) => onChange({ minimumFare: e.target.value })}
+            className="mt-1.5"
+          />
+          <p className="text-[11px] text-muted-foreground mt-1">
+            Leave empty for no minimum (unlimited).
+          </p>
+        </div>
+        <div>
+          <Label>Price per minute (€)</Label>
+          <Input
+            type="number"
+            step="0.01"
+            min={0}
+            value={form.pricePerMin}
+            onChange={(e) => onChange({ pricePerMin: e.target.value })}
+            className="mt-1.5"
+          />
+        </div>
+        <div>
+          <Label>Platform charging cost (€)</Label>
+          <Input
+            type="number"
+            step="0.01"
+            min={0}
+            value={form.platformCost}
+            onChange={(e) => onChange({ platformCost: e.target.value })}
+            className="mt-1.5"
+          />
+        </div>
+        <div>
+          <Label>Extra km fare (€ / km)</Label>
+          <Input
+            type="number"
+            step="0.01"
+            min={0}
+            value={form.extraKmRate}
+            onChange={(e) => onChange({ extraKmRate: e.target.value })}
+            className="mt-1.5"
+          />
+        </div>
+        <div>
+          <Label>Extra km max cap (€)</Label>
+          <Input
+            type="number"
+            step="0.01"
+            min={0}
+            value={form.extraKmMaxCap}
+            onChange={(e) => onChange({ extraKmMaxCap: e.target.value })}
+            className="mt-1.5"
+          />
+        </div>
+      </div>
+    </div>
+  );
+}
+
+function parseForm(
+  form: ServiceFormState,
+  prefix: "greenbus" | "greentaxi",
+): Record<string, number | null> {
+  const nums = [
+    form.baseFare,
+    form.pricePerMin,
+    form.platformCost,
+    form.extraKmRate,
+    form.extraKmMaxCap,
+  ].map((s) => parseFloat(s));
+
+  if (nums.some((n) => Number.isNaN(n) || n < 0)) {
+    throw new Error(`Invalid ${prefix} pricing values`);
+  }
+
+  const minRaw = form.minimumFare.trim();
+  let minimum: number | null = null;
+  if (minRaw !== "") {
+    minimum = parseFloat(minRaw);
+    if (Number.isNaN(minimum) || minimum < 0) {
+      throw new Error(`Invalid ${prefix} minimum fare`);
+    }
+  }
+
+  return {
+    [`${prefix}BaseFare`]: nums[0],
+    [`${prefix}MinimumFare`]: minimum,
+    [`${prefix}PricePerMin`]: nums[1],
+    [`${prefix}PlatformCost`]: nums[2],
+    [`${prefix}ExtraKmRate`]: nums[3],
+    [`${prefix}ExtraKmMaxCap`]: nums[4],
+  };
+}
 
 export default function AdminSettingsPage() {
   const { user, loading: authLoading } = useAuth();
@@ -55,10 +205,22 @@ export default function AdminSettingsPage() {
     useState<LanguageCode>("EN");
   const [preferredCurrency, setPreferredCurrency] = useState<Currency>("EUR");
 
-  const [spring, setSpring] = useState("");
-  const [summer, setSummer] = useState("");
-  const [autumn, setAutumn] = useState("");
-  const [winter, setWinter] = useState("");
+  const [greenbus, setGreenbus] = useState<ServiceFormState>({
+    baseFare: "350",
+    minimumFare: "",
+    pricePerMin: "0.30",
+    platformCost: "50",
+    extraKmRate: "2.5",
+    extraKmMaxCap: "350",
+  });
+  const [greentaxi, setGreentaxi] = useState<ServiceFormState>({
+    baseFare: "50",
+    minimumFare: "",
+    pricePerMin: "0.30",
+    platformCost: "10",
+    extraKmRate: "2.5",
+    extraKmMaxCap: "50",
+  });
 
   useEffect(() => {
     if (!user) return;
@@ -73,23 +235,32 @@ export default function AdminSettingsPage() {
 
   useEffect(() => {
     if (!pricing) return;
-    setSpring(String(pricing.springPricePerKm));
-    setSummer(String(pricing.summerPricePerKm));
-    setAutumn(String(pricing.autumnPricePerKm));
-    setWinter(String(pricing.winterPricePerKm));
+    setGreenbus(profileToForm(pricing.greenbusPricing));
+    setGreentaxi(profileToForm(pricing.greentaxiPricing));
   }, [pricing]);
 
   const savePricing = useMutation({
-    mutationFn: () =>
-      settingsApi.updateSeasonalPricing({
-        springPricePerKm: parseFloat(spring),
-        summerPricePerKm: parseFloat(summer),
-        autumnPricePerKm: parseFloat(autumn),
-        winterPricePerKm: parseFloat(winter),
-      }),
+    mutationFn: () => {
+      const gb = parseForm(greenbus, "greenbus");
+      const gt = parseForm(greentaxi, "greentaxi");
+      return settingsApi.updateServicePricing({
+        greenbusBaseFare: gb.greenbusBaseFare as number,
+        greenbusMinimumFare: gb.greenbusMinimumFare as number | null,
+        greenbusPricePerMin: gb.greenbusPricePerMin as number,
+        greenbusPlatformCost: gb.greenbusPlatformCost as number,
+        greenbusExtraKmRate: gb.greenbusExtraKmRate as number,
+        greenbusExtraKmMaxCap: gb.greenbusExtraKmMaxCap as number,
+        greentaxiBaseFare: gt.greentaxiBaseFare as number,
+        greentaxiMinimumFare: gt.greentaxiMinimumFare as number | null,
+        greentaxiPricePerMin: gt.greentaxiPricePerMin as number,
+        greentaxiPlatformCost: gt.greentaxiPlatformCost as number,
+        greentaxiExtraKmRate: gt.greentaxiExtraKmRate as number,
+        greentaxiExtraKmMaxCap: gt.greentaxiExtraKmMaxCap as number,
+      });
+    },
     onSuccess: () => {
       void queryClient.invalidateQueries({ queryKey: ["settings", "pricing"] });
-      toast.success("Pricing saved", "Seasonal per-km rates are updated.");
+      toast.success("Pricing saved", "Greenbus and Greentaxi rates updated.");
     },
     onError: (e: ApiError) => {
       toast.error("Could not save pricing", e.message);
@@ -109,9 +280,14 @@ export default function AdminSettingsPage() {
 
   const handlePricingSubmit = (e: React.FormEvent) => {
     e.preventDefault();
-    const nums = [spring, summer, autumn, winter].map((s) => parseFloat(s));
-    if (nums.some((n) => Number.isNaN(n) || n < 0)) {
-      toast.error("Invalid values", "Enter a non-negative number for each season.");
+    try {
+      parseForm(greenbus, "greenbus");
+      parseForm(greentaxi, "greentaxi");
+    } catch (err) {
+      toast.error(
+        "Invalid values",
+        err instanceof Error ? err.message : "Check all fields",
+      );
       return;
     }
     savePricing.mutate();
@@ -130,7 +306,7 @@ export default function AdminSettingsPage() {
       <div>
         <h1 className="text-2xl font-bold tracking-tight">Settings</h1>
         <p className="text-muted-foreground text-sm mt-1">
-          Update your admin profile and manage seasonal distance-based pricing.
+          Update your admin profile and manage Greenbus / Greentaxi pricing.
         </p>
       </div>
 
@@ -174,24 +350,6 @@ export default function AdminSettingsPage() {
               />
             </div>
             <div className="grid sm:grid-cols-2 gap-4">
-              {/* <div>
-                <Label>Preferred language</Label>
-                <Select
-                  value={preferredLanguage}
-                  onValueChange={(v) => setPreferredLanguage(v as LanguageCode)}
-                >
-                  <SelectTrigger className="mt-1.5">
-                    <SelectValue />
-                  </SelectTrigger>
-                  <SelectContent>
-                    {LANGUAGES.map((l) => (
-                      <SelectItem key={l.value} value={l.value}>
-                        {l.label}
-                      </SelectItem>
-                    ))}
-                  </SelectContent>
-                </Select>
-              </div> */}
               <div>
                 <Label>Preferred currency</Label>
                 <Select
@@ -220,89 +378,44 @@ export default function AdminSettingsPage() {
 
       <Card>
         <CardHeader>
-          <CardTitle>Seasonal price per km</CardTitle>
+          <CardTitle>Service pricing</CardTitle>
           <CardDescription>
-            Rates apply to route fares as <strong>distance × rate</strong> per
-            person (one way). Seasons follow{" "}
-            <strong>European meteorological</strong> boundaries: spring Mar–May,
-            summer Jun–Aug, autumn Sep–Nov, winter Dec–Feb. The active rate for
-            a booking is chosen from the passenger&apos;s{" "}
-            <strong>departure date</strong>.
+            Trip estimate ={" "}
+            <strong>
+              base fare + platform cost + (minutes × price/min) + extra km
+            </strong>
+            , capped by the extra-km maximum. Minimum fare applies only when
+            set. Currency:{" "}
+            <span className="font-medium text-foreground">
+              {pricing?.currency ?? "EUR"}
+            </span>
           </CardDescription>
         </CardHeader>
         <CardContent>
           {pricingLoading && !pricing ? (
-            <p className="text-sm text-muted-foreground">Loading current rates…</p>
+            <p className="text-sm text-muted-foreground">Loading rates…</p>
           ) : (
-            <form onSubmit={handlePricingSubmit} className="space-y-4">
-              <p className="text-xs text-muted-foreground">
-                Currency for quotes:{" "}
-                <span className="font-medium text-foreground">
-                  {pricing?.currency ?? "EUR"}
-                </span>
-                {pricing && (
-                  <>
-                    {" "}
-                    · Today&apos;s season:{" "}
-                    <span className="font-medium text-foreground">
-                      {pricing.season}
-                    </span>{" "}
-                    ({pricing.effectivePricePerKm} / km)
-                  </>
-                )}
-              </p>
-              <div className="grid sm:grid-cols-2 gap-4">
-                <div>
-                  <Label htmlFor="spring">Spring (Mar–May)</Label>
-                  <Input
-                    id="spring"
-                    type="number"
-                    step="0.0001"
-                    min={0}
-                    value={spring}
-                    onChange={(e) => setSpring(e.target.value)}
-                    className="mt-1.5"
-                  />
-                </div>
-                <div>
-                  <Label htmlFor="summer">Summer (Jun–Aug)</Label>
-                  <Input
-                    id="summer"
-                    type="number"
-                    step="0.0001"
-                    min={0}
-                    value={summer}
-                    onChange={(e) => setSummer(e.target.value)}
-                    className="mt-1.5"
-                  />
-                </div>
-                <div>
-                  <Label htmlFor="autumn">Autumn (Sep–Nov)</Label>
-                  <Input
-                    id="autumn"
-                    type="number"
-                    step="0.0001"
-                    min={0}
-                    value={autumn}
-                    onChange={(e) => setAutumn(e.target.value)}
-                    className="mt-1.5"
-                  />
-                </div>
-                <div>
-                  <Label htmlFor="winter">Winter (Dec–Feb)</Label>
-                  <Input
-                    id="winter"
-                    type="number"
-                    step="0.0001"
-                    min={0}
-                    value={winter}
-                    onChange={(e) => setWinter(e.target.value)}
-                    className="mt-1.5"
-                  />
-                </div>
-              </div>
+            <form onSubmit={handlePricingSubmit} className="space-y-6">
+              <PricingServiceForm
+                title="Greenbus shuttle"
+                description="Shared shuttle service between hubs."
+                icon={<Bus className="h-5 w-5 text-primary" />}
+                form={greenbus}
+                onChange={(patch) =>
+                  setGreenbus((prev) => ({ ...prev, ...patch }))
+                }
+              />
+              <PricingServiceForm
+                title="Greentaxi (Door to gate)"
+                description="Door-to-door car transfer — private or shared."
+                icon={<Car className="h-5 w-5 text-primary" />}
+                form={greentaxi}
+                onChange={(patch) =>
+                  setGreentaxi((prev) => ({ ...prev, ...patch }))
+                }
+              />
               <Button type="submit" disabled={savePricing.isPending}>
-                {savePricing.isPending ? "Saving…" : "Save seasonal rates"}
+                {savePricing.isPending ? "Saving…" : "Save service pricing"}
               </Button>
             </form>
           )}

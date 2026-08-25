@@ -16,7 +16,7 @@ export class AdminSettingsController {
   constructor(private readonly pricing: PricingSettingsService) {}
 
   @Patch('pricing')
-  @ApiOperation({ summary: 'Update seasonal EUR per-km rates (admin)' })
+  @ApiOperation({ summary: 'Update Greenbus / Greentaxi pricing (admin)' })
   updatePricing(@Body() dto: UpdatePricingDto) {
     return this.pricing.updatePricing(dto);
   }

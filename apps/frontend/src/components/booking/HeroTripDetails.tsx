@@ -1,8 +1,7 @@
 "use client";
 
-import type { ReactNode } from "react";
 import { format, startOfDay } from "date-fns";
-import { Accessibility, Minus, Plus } from "lucide-react";
+import { Accessibility } from "lucide-react";
 
 import { Calendar } from "@/components/ui/calendar";
 import {
@@ -20,6 +19,7 @@ import {
 } from "@/lib/booking/booking-draft";
 import type { RideMode, ServiceType } from "@/lib/booking/service-types";
 import { FlibcoCalendarIcon, FlibcoTravellerIcon } from "./flibcoIcons";
+import { PassengerCounterRow } from "./PassengerCounterRow";
 
 type HeroTripDetailsProps = {
   draft: BookingDraft;
@@ -89,60 +89,6 @@ function DateField({
         </PopoverContent>
       )}
     </Popover>
-  );
-}
-
-function CounterRow({
-  label,
-  value,
-  onDecrement,
-  onIncrement,
-  min,
-  max,
-  icon,
-}: {
-  label: string;
-  value: number;
-  onDecrement: () => void;
-  onIncrement: () => void;
-  min: number;
-  max: number;
-  icon?: ReactNode;
-}) {
-  return (
-    <div className="flex items-center justify-between gap-3 py-2">
-      <div className="flex items-center gap-2 min-w-0">
-        {icon}
-        <span className="text-flibco-body font-medium text-foreground">
-          {label}
-        </span>
-      </div>
-      <div className="flex items-center gap-2 shrink-0">
-        <button
-          type="button"
-          onClick={onDecrement}
-          disabled={value <= min}
-          className="h-7 w-7 rounded-full border border-border flex items-center justify-center
-                     hover:bg-muted disabled:opacity-30 disabled:cursor-not-allowed"
-          aria-label={`Decrease ${label}`}
-        >
-          <Minus className="h-3 w-3" />
-        </button>
-        <span className="w-5 text-center text-flibco-body font-bold tabular-nums">
-          {value}
-        </span>
-        <button
-          type="button"
-          onClick={onIncrement}
-          disabled={value >= max}
-          className="h-7 w-7 rounded-full border border-border flex items-center justify-center
-                     hover:bg-muted disabled:opacity-30 disabled:cursor-not-allowed"
-          aria-label={`Increase ${label}`}
-        >
-          <Plus className="h-3 w-3" />
-        </button>
-      </div>
-    </div>
   );
 }
 
@@ -251,28 +197,31 @@ export function HeroTripDetails({
             </div>
           </button>
         </PopoverTrigger>
-        <PopoverContent className="w-[min(100vw-2rem,300px)] p-3" align="start">
-          <p className="text-flibco-bold-sm text-foreground mb-1.5">
+        <PopoverContent className="w-[min(100vw-2rem,320px)] p-3" align="start">
+          <p className="text-flibco-bold-sm text-foreground mb-0.5">
             Select passengers
           </p>
+          <p className="text-[11px] text-muted-foreground mb-2">
+            Type a number, tap a quick value, or use + / −
+          </p>
           <div className="divide-y divide-border">
-            <CounterRow
+            <PassengerCounterRow
               label="Adult"
               value={clamped.adults}
               min={MIN_ADULTS}
               max={maxPassengers - clamped.children}
-              onDecrement={() => update({ adults: clamped.adults - 1 })}
-              onIncrement={() => update({ adults: clamped.adults + 1 })}
+              quickValues={[1, 5, 10, 20, 50]}
+              onChange={(adults) => update({ adults })}
             />
-            <CounterRow
+            <PassengerCounterRow
               label="Child"
               value={clamped.children}
               min={0}
               max={maxPassengers - clamped.adults}
-              onDecrement={() => update({ children: clamped.children - 1 })}
-              onIncrement={() => update({ children: clamped.children + 1 })}
+              quickValues={[0, 1, 5, 10, 20]}
+              onChange={(children) => update({ children })}
             />
-            <CounterRow
+            <PassengerCounterRow
               label="Wheelchair"
               value={clamped.wheelchairCount}
               min={0}
@@ -280,12 +229,7 @@ export function HeroTripDetails({
               icon={
                 <Accessibility className="h-3.5 w-3.5 text-muted-foreground shrink-0" />
               }
-              onDecrement={() =>
-                update({ wheelchairCount: clamped.wheelchairCount - 1 })
-              }
-              onIncrement={() =>
-                update({ wheelchairCount: clamped.wheelchairCount + 1 })
-              }
+              onChange={(wheelchairCount) => update({ wheelchairCount })}
             />
           </div>
         </PopoverContent>

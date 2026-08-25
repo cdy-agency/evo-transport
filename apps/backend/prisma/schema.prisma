@@ -304,6 +304,23 @@ model PricingSettings {
   door2GateSharedAutumnPricePerKm  Decimal @default(1.55) @db.Decimal(12, 4)
   door2GateSharedWinterPricePerKm  Decimal @default(1.45) @db.Decimal(12, 4)
   currency           Currency @default(EUR)
+
+  // Greenbus structured fare (admin-editable)
+  greenbusBaseFare       Decimal  @default(350) @db.Decimal(12, 2)
+  greenbusMinimumFare    Decimal? @db.Decimal(12, 2)
+  greenbusPricePerMin    Decimal  @default(0.30) @db.Decimal(12, 4)
+  greenbusPlatformCost   Decimal  @default(50) @db.Decimal(12, 2)
+  greenbusExtraKmRate    Decimal  @default(2.5) @db.Decimal(12, 4)
+  greenbusExtraKmMaxCap  Decimal  @default(350) @db.Decimal(12, 2)
+
+  // Greentaxi (Door2Gate) structured fare
+  greentaxiBaseFare       Decimal  @default(50) @db.Decimal(12, 2)
+  greentaxiMinimumFare    Decimal? @db.Decimal(12, 2)
+  greentaxiPricePerMin    Decimal  @default(0.30) @db.Decimal(12, 4)
+  greentaxiPlatformCost   Decimal  @default(10) @db.Decimal(12, 2)
+  greentaxiExtraKmRate    Decimal  @default(2.5) @db.Decimal(12, 4)
+  greentaxiExtraKmMaxCap  Decimal  @default(50) @db.Decimal(12, 2)
+
   updatedAt          DateTime @updatedAt
 
   @@map("pricing_settings")

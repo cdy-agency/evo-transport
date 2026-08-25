@@ -132,6 +132,17 @@ function BookingPageInner() {
   });
   const [guestErrors, setGuestErrors] = useState({ email: "", phone: "" });
 
+  useEffect(() => {
+    if (!user) return;
+    setGuestInfo((prev) => ({
+      email: prev.email || user.email || "",
+      name:
+        prev.name ||
+        [user.firstName, user.lastName].filter(Boolean).join(" ").trim(),
+      phone: prev.phone || user.phone || "",
+    }));
+  }, [user]);
+
   // Long distance modal
   const [ldModalOpen, setLdModalOpen] = useState(false);
   const [ldContext, setLdContext] = useState<LongDistanceBookingContext | null>(
@@ -219,6 +230,12 @@ function BookingPageInner() {
   const maxPassengers = maxPassengersForService(serviceType, rideMode);
   const isDoor2Gate = serviceType === "DOOR2GATE";
   const isPrivateCar = isDoor2Gate && rideMode === "PRIVATE";
+  const isSharedGreentaxi = isDoor2Gate && rideMode === "SHARED";
+  const fareLabel = isPrivateCar
+    ? "per vehicle"
+    : isSharedGreentaxi
+      ? "per person"
+      : "per trip";
 
   useEffect(() => {
     if (totalPassengers > maxPassengers) {
@@ -269,17 +286,16 @@ function BookingPageInner() {
   const totalPrice = totalTripPrice(unitPrice, totalPassengers, {
     serviceType,
     rideMode,
+    pricing,
+    distanceKm: routeDistance,
   });
 
   const validateContact = () => {
     const errors = { email: "", phone: "" };
-    if (!user && !guestInfo.email) {
-      errors.email = "Email is required";
-    } else if (
-      !user &&
-      guestInfo.email &&
-      !/\S+@\S+\.\S+/.test(guestInfo.email)
-    ) {
+    const email = guestInfo.email?.trim();
+    if (!email) {
+      errors.email = "Email is required for booking notifications";
+    } else if (!/\S+@\S+\.\S+/.test(email)) {
       errors.email = "Please enter a valid email";
     }
     if (!guestInfo.phone?.trim()) errors.phone = "Phone number is required";
@@ -324,7 +340,7 @@ function BookingPageInner() {
     };
 
     const contactInfo = {
-      email: user ? undefined : guestInfo.email,
+      email: guestInfo.email.trim(),
       name: guestInfo.name || undefined,
       phone: guestInfo.phone,
     };
@@ -449,7 +465,7 @@ function BookingPageInner() {
                             {unitPrice.toLocaleString()} Euro
                           </div>
                           <div className="text-flibco-sm text-muted-foreground">
-                            {isPrivateCar ? "per vehicle" : "per person"}
+                            {fareLabel}
                             {routeDistance > 0 && pricing && (
                               <span className="block text-flibco-sm mt-0.5 opacity-80">
                                 {pricing.season.charAt(0)}
@@ -508,51 +524,57 @@ function BookingPageInner() {
                   </CardTitle>
                   <CardDescription>
                     {user
-                      ? "Phone number is required for booking confirmation."
+                      ? "Confirm where we should send booking updates. You can use a different email than your login."
                       : "Please provide your contact details."}
                   </CardDescription>
                 </CardHeader>
                 <CardContent className="space-y-4">
-                  {!user && (
-                    <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                      <div>
-                        <Label
-                          htmlFor="email"
-                          className={cn(
-                            "text-flibco-label mb-2 block",
-                            guestErrors.email && "text-destructive",
-                          )}
-                        >
-                          Email Address{" "}
-                          <span className="text-destructive">*</span>
-                        </Label>
-                        <div className="relative">
-                          <Mail className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
-                          <Input
-                            id="email"
-                            type="email"
-                            placeholder="you@example.com"
-                            value={guestInfo.email}
-                            onChange={(e) => {
-                              setGuestInfo({
-                                ...guestInfo,
-                                email: e.target.value,
-                              });
-                              setGuestErrors((p) => ({ ...p, email: "" }));
-                            }}
-                            className={cn(
-                              "pl-10 h-14 text-flibco-body",
-                              guestErrors.email &&
-                                "border-destructive focus-visible:ring-destructive",
-                            )}
-                          />
-                        </div>
-                        {guestErrors.email && (
-                          <p className="text-flibco-sm text-destructive mt-1">
-                            {guestErrors.email}
-                          </p>
+                  <div className={cn("grid gap-4", user ? "grid-cols-1" : "grid-cols-1 md:grid-cols-2")}>
+                    <div className={user ? "" : ""}>
+                      <Label
+                        htmlFor="email"
+                        className={cn(
+                          "text-flibco-label mb-2 block",
+                          guestErrors.email && "text-destructive",
                         )}
+                      >
+                        {user ? "Notification email" : "Email Address"}{" "}
+                        <span className="text-destructive">*</span>
+                      </Label>
+                      <div className="relative">
+                        <Mail className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
+                        <Input
+                          id="email"
+                          type="email"
+                          placeholder={user?.email ?? "you@example.com"}
+                          value={guestInfo.email}
+                          onChange={(e) => {
+                            setGuestInfo({
+                              ...guestInfo,
+                              email: e.target.value,
+                            });
+                            setGuestErrors((p) => ({ ...p, email: "" }));
+                          }}
+                          className={cn(
+                            "pl-10 h-14 text-flibco-body",
+                            guestErrors.email &&
+                              "border-destructive focus-visible:ring-destructive",
+                          )}
+                        />
                       </div>
+                      {user && (
+                        <p className="text-flibco-sm text-muted-foreground mt-1">
+                          Pre-filled from your account — change if you want
+                          confirmations sent elsewhere.
+                        </p>
+                      )}
+                      {guestErrors.email && (
+                        <p className="text-flibco-sm text-destructive mt-1">
+                          {guestErrors.email}
+                        </p>
+                      )}
+                    </div>
+                    {!user && (
                       <div>
                         <Label
                           htmlFor="name"
@@ -576,6 +598,26 @@ function BookingPageInner() {
                             className="pl-10 h-14 text-flibco-body"
                           />
                         </div>
+                      </div>
+                    )}
+                  </div>
+                  {user && guestInfo.name === "" && (
+                    <div>
+                      <Label htmlFor="name" className="text-flibco-label mb-2 block">
+                        Full Name (optional)
+                      </Label>
+                      <div className="relative">
+                        <User className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
+                        <Input
+                          id="name"
+                          type="text"
+                          placeholder="John Doe"
+                          value={guestInfo.name}
+                          onChange={(e) =>
+                            setGuestInfo({ ...guestInfo, name: e.target.value })
+                          }
+                          className="pl-10 h-14 text-flibco-body"
+                        />
                       </div>
                     </div>
                   )}
@@ -872,16 +914,15 @@ function BookingPageInner() {
                 <CardContent className="space-y-4">
                   <div className="space-y-2">
                     <div className="flex justify-between text-flibco-body">
-                      <span className="text-muted-foreground">Base fare</span>
+                      <span className="text-muted-foreground">Estimated fare</span>
                       <span>
-                        {isPrivateCar ? (
+                        {isPrivateCar || (!isDoor2Gate && !isSharedGreentaxi) ? (
                           <>
-                            {unitPrice.toLocaleString()} Euro (vehicle)
+                            {unitPrice.toLocaleString()} Euro ({fareLabel})
                           </>
                         ) : (
                           <>
-                            {unitPrice.toLocaleString()} Euro ×{" "}
-                            {totalPassengers}
+                            {unitPrice.toLocaleString()} Euro × {totalPassengers}
                           </>
                         )}
                       </span>

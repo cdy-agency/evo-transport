@@ -10,6 +10,15 @@ import { UpdatePricingDto } from './dto/update-pricing.dto';
 
 const SINGLETON_ID = 'default';
 
+export interface ServicePricingProfileDto {
+  baseFare: number;
+  minimumFare: number | null;
+  pricePerMin: number;
+  platformCost: number;
+  extraKmRate: number;
+  extraKmMaxCap: number;
+}
+
 export interface PublicPricingDto {
   springPricePerKm: number;
   summerPricePerKm: number;
@@ -20,6 +29,9 @@ export interface PublicPricingDto {
   effectivePricePerKm: number;
   serviceType: ServiceType;
   rideMode?: RideMode;
+  servicePricing: ServicePricingProfileDto;
+  greenbusPricing: ServicePricingProfileDto;
+  greentaxiPricing: ServicePricingProfileDto;
   door2GatePrivateSpringPricePerKm?: number;
   door2GatePrivateSummerPricePerKm?: number;
   door2GatePrivateAutumnPricePerKm?: number;
@@ -39,6 +51,29 @@ export interface GetPublicPricingOptions {
 @Injectable()
 export class PricingSettingsService {
   constructor(private readonly prisma: PrismaService) {}
+
+  private toProfile(
+    row: PricingSettings,
+    prefix: 'greenbus' | 'greentaxi',
+  ): ServicePricingProfileDto {
+    const minKey = `${prefix}MinimumFare` as keyof PricingSettings;
+    const rawMin = row[minKey];
+    return {
+      baseFare: Number(row[`${prefix}BaseFare` as keyof PricingSettings]),
+      minimumFare:
+        rawMin == null ? null : Number(rawMin as { toString(): string }),
+      pricePerMin: Number(row[`${prefix}PricePerMin` as keyof PricingSettings]),
+      platformCost: Number(
+        row[`${prefix}PlatformCost` as keyof PricingSettings],
+      ),
+      extraKmRate: Number(
+        row[`${prefix}ExtraKmRate` as keyof PricingSettings],
+      ),
+      extraKmMaxCap: Number(
+        row[`${prefix}ExtraKmMaxCap` as keyof PricingSettings],
+      ),
+    };
+  }
 
   private shuttleRateForSeason(
     row: PricingSettings,
@@ -111,6 +146,13 @@ export class PricingSettingsService {
       : new Date();
     const season = meteorologicalSeasonFromDate(ref);
 
+    const greenbusPricing = this.toProfile(row, 'greenbus');
+    const greentaxiPricing = this.toProfile(row, 'greentaxi');
+    const servicePricing =
+      serviceType === ServiceType.DOOR2GATE
+        ? greentaxiPricing
+        : greenbusPricing;
+
     const base = {
       springPricePerKm: Number(row.springPricePerKm),
       summerPricePerKm: Number(row.summerPricePerKm),
@@ -119,6 +161,9 @@ export class PricingSettingsService {
       currency: row.currency,
       season,
       serviceType,
+      servicePricing,
+      greenbusPricing,
+      greentaxiPricing,
       door2GatePrivateSpringPricePerKm: Number(
         row.door2GatePrivateSpringPricePerKm,
       ),
@@ -131,10 +176,18 @@ export class PricingSettingsService {
       door2GatePrivateWinterPricePerKm: Number(
         row.door2GatePrivateWinterPricePerKm,
       ),
-      door2GateSharedSpringPricePerKm: Number(row.door2GateSharedSpringPricePerKm),
-      door2GateSharedSummerPricePerKm: Number(row.door2GateSharedSummerPricePerKm),
-      door2GateSharedAutumnPricePerKm: Number(row.door2GateSharedAutumnPricePerKm),
-      door2GateSharedWinterPricePerKm: Number(row.door2GateSharedWinterPricePerKm),
+      door2GateSharedSpringPricePerKm: Number(
+        row.door2GateSharedSpringPricePerKm,
+      ),
+      door2GateSharedSummerPricePerKm: Number(
+        row.door2GateSharedSummerPricePerKm,
+      ),
+      door2GateSharedAutumnPricePerKm: Number(
+        row.door2GateSharedAutumnPricePerKm,
+      ),
+      door2GateSharedWinterPricePerKm: Number(
+        row.door2GateSharedWinterPricePerKm,
+      ),
     };
 
     if (serviceType === ServiceType.DOOR2GATE) {
@@ -154,12 +207,22 @@ export class PricingSettingsService {
 
   async updatePricing(dto: UpdatePricingDto): Promise<PublicPricingDto> {
     await this.ensureDefaults();
-    const data: Record<string, number> = {};
-    const fields = [
+    const data: Record<string, number | null> = {};
+    const numericFields = [
       'springPricePerKm',
       'summerPricePerKm',
       'autumnPricePerKm',
       'winterPricePerKm',
+      'greenbusBaseFare',
+      'greenbusPricePerMin',
+      'greenbusPlatformCost',
+      'greenbusExtraKmRate',
+      'greenbusExtraKmMaxCap',
+      'greentaxiBaseFare',
+      'greentaxiPricePerMin',
+      'greentaxiPlatformCost',
+      'greentaxiExtraKmRate',
+      'greentaxiExtraKmMaxCap',
       'door2GatePrivateSpringPricePerKm',
       'door2GatePrivateSummerPricePerKm',
       'door2GatePrivateAutumnPricePerKm',
@@ -170,8 +233,15 @@ export class PricingSettingsService {
       'door2GateSharedWinterPricePerKm',
     ] as const;
 
-    for (const key of fields) {
+    for (const key of numericFields) {
       if (dto[key] !== undefined) data[key] = dto[key]!;
+    }
+
+    if (dto.greenbusMinimumFare !== undefined) {
+      data.greenbusMinimumFare = dto.greenbusMinimumFare;
+    }
+    if (dto.greentaxiMinimumFare !== undefined) {
+      data.greentaxiMinimumFare = dto.greentaxiMinimumFare;
     }
 
     if (Object.keys(data).length > 0) {
