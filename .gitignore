@@ -1,58 +1,36 @@
-# compiled output
-/dist
-/node_modules
-/build
+# Dependencies
+node_modules
+.pnpm-store
 
-# Logs
-logs
-*.log
-npm-debug.log*
-pnpm-debug.log*
-yarn-debug.log*
-yarn-error.log*
-lerna-debug.log*
+# Build
+dist
+.next
+out
+coverage
+*.tsbuildinfo
 
-# OS
+# Env
+.env
+.env.*
+!.env.example
+
+# OS / IDE
 .DS_Store
-
-# Tests
-/coverage
-/.nyc_output
-
-# IDEs and editors
-/.idea
-.project
-.classpath
-.c9/
-*.launch
-.settings/
-*.sublime-workspace
-
-# IDE - VSCode
+Thumbs.db
+.idea
 .vscode/*
-!.vscode/settings.json
-!.vscode/tasks.json
-!.vscode/launch.json
 !.vscode/extensions.json
 
-# dotenv environment variable files
-.env
-.env.development.local
-.env.test.local
-.env.production.local
-.env.local
+# Turbo
+.turbo
 
-# temp directory
-.temp
-.tmp
+# Logs
+*.log
+npm-debug.log*
 
-# Runtime data
-pids
-*.pid
-*.seed
-*.pid.lock
+# Prisma
+apps/api/prisma/*.db
 
-# Diagnostic reports (https://nodejs.org/api/report.html)
-report.[0-9]*.[0-9]*.[0-9]*.[0-9]*.json
-
-/generated/prisma
+# Legacy app folders (remove after cleanup-legacy-apps.sh)
+apps/backend/
+apps/frontend/

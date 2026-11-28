@@ -1,17 +1,33 @@
 {
   "name": "eco-transport",
   "version": "1.0.0",
-  "main": "index.js",
+  "private": true,
+  "description": "EVO Transport monorepo (api + web)",
+  "packageManager": "pnpm@9.15.4",
   "scripts": {
-    "dev": "concurrently --prefix-colors \"bgBlue.bold,bgGreen.bold\" --names \"FRONTEND,BACKEND\" \"pnpm --filter frontend dev\" \"pnpm --filter backend dev\"",
-    "dev:frontend": "pnpm --filter frontend dev",
-    "dev:backend": "pnpm --filter backend dev",
-    "build": "pnpm -r run build"
+    "dev": "turbo run dev",
+    "build": "turbo run build",
+    "lint": "turbo run lint",
+    "format": "prettier --write .",
+    "format:check": "prettier --check .",
+    "prepare": "husky",
+    "dev:web": "pnpm --filter web dev",
+    "dev:api": "pnpm --filter api dev"
   },
-  "keywords": [],
-  "author": "",
-  "license": "ISC",
-  "description": "",
+  "devDependencies": {
+    "husky": "^9.1.7",
+    "lint-staged": "^15.4.3",
+    "prettier": "^3.4.2",
+    "turbo": "^2.5.4"
+  },
+  "lint-staged": {
+    "apps/api/**/*.{ts,tsx,js,mjs,json,md,css}": [
+      "prettier --write"
+    ],
+    "apps/web/**/*.{ts,tsx,js,mjs,json,md,css}": [
+      "prettier --write"
+    ]
+  },
   "dependencies": {
     "@tanstack/react-table": "^8.21.3",
     "date-fns": "^4.1.0",
@@ -19,9 +35,5 @@
   },
   "resolutions": {
     "zod": "3.25.76"
-  },
-  "devDependencies": {
-    "concurrently": "^9.2.1",
-    "ws": "^8.20.0"
   }
 }

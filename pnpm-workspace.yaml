@@ -1,2 +1,7 @@
 packages:
-  - "apps/*"
+  - "apps/api"
+  - "apps/web"
+
+ignoredBuiltDependencies:
+  - sharp
+  - unrs-resolver
