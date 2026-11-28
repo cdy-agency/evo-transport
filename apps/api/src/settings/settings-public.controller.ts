@@ -21,7 +21,12 @@ export class SettingsPublicController {
   @ApiQuery({
     name: 'departureDate',
     required: false,
-    description: 'YYYY-MM-DD — season follows this date',
+    description: 'YYYY-MM-DD — season & currency (Brussels)',
+  })
+  @ApiQuery({
+    name: 'departureTime',
+    required: false,
+    description: 'HH:mm Brussels — currency schedule',
   })
   @ApiQuery({
     name: 'serviceType',
@@ -36,6 +41,7 @@ export class SettingsPublicController {
   })
   getPricing(
     @Query('departureDate') departureDate?: string,
+    @Query('departureTime') departureTime?: string,
     @Query('serviceType') serviceType?: ServiceType,
     @Query('rideMode') rideMode?: RideMode,
   ) {
@@ -61,6 +67,7 @@ export class SettingsPublicController {
 
     return this.pricing.getPublicPricing({
       departureDateIso: departureDate,
+      departureTime,
       serviceType,
       rideMode,
     });

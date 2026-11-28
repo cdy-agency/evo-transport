@@ -19,8 +19,7 @@ export function calculateRoutePrice(
     passengerCount: number;
     fallbackRate?: number;
     greenbusRules?: GreenbusLaunchRule[];
-    greenbusQuote?: Omit<GreenbusQuoteInput, 'estimatedDurationMinutes'>;
-    estimatedDurationMinutes?: number;
+    greenbusQuote?: GreenbusQuoteInput;
   },
 ): number {
   if (
@@ -28,11 +27,13 @@ export function calculateRoutePrice(
     options.greenbusRules?.length &&
     options.greenbusQuote
   ) {
-    const quoted = quoteGreenbusLaunch(options.greenbusRules, {
-      ...options.greenbusQuote,
-      estimatedDurationMinutes: options.estimatedDurationMinutes,
-    });
+    const quoted = quoteGreenbusLaunch(options.greenbusRules, options.greenbusQuote);
     if (quoted) return quoted.price;
+    return 0;
+  }
+
+  if (options.serviceType === 'SHUTTLE_BUS' && options.greenbusRules?.length) {
+    return 0;
   }
 
   if (pricing?.servicePricing && options.serviceType !== 'SHUTTLE_BUS') {
@@ -67,8 +68,7 @@ export function perPersonDisplayPrice(
     rideMode?: RideMode;
     fallbackRate?: number;
     greenbusRules?: GreenbusLaunchRule[];
-    greenbusQuote?: Omit<GreenbusQuoteInput, 'estimatedDurationMinutes'>;
-    estimatedDurationMinutes?: number;
+    greenbusQuote?: GreenbusQuoteInput;
   },
 ): number {
   if (
@@ -76,11 +76,13 @@ export function perPersonDisplayPrice(
     options.greenbusRules?.length &&
     options.greenbusQuote
   ) {
-    const quoted = quoteGreenbusLaunch(options.greenbusRules, {
-      ...options.greenbusQuote,
-      estimatedDurationMinutes: options.estimatedDurationMinutes,
-    });
+    const quoted = quoteGreenbusLaunch(options.greenbusRules, options.greenbusQuote);
     if (quoted) return quoted.price;
+    return 0;
+  }
+
+  if (options.serviceType === 'SHUTTLE_BUS' && options.greenbusRules?.length) {
+    return 0;
   }
 
   if (pricing?.servicePricing && options.serviceType !== 'SHUTTLE_BUS') {
@@ -109,8 +111,7 @@ export function totalTripPrice(
     pricing?: PublicPricingSettings | null;
     distanceKm?: number;
     greenbusRules?: GreenbusLaunchRule[];
-    greenbusQuote?: Omit<GreenbusQuoteInput, 'estimatedDurationMinutes'>;
-    estimatedDurationMinutes?: number;
+    greenbusQuote?: GreenbusQuoteInput;
   },
 ): number {
   if (
@@ -118,11 +119,13 @@ export function totalTripPrice(
     options.greenbusRules?.length &&
     options.greenbusQuote
   ) {
-    const quoted = quoteGreenbusLaunch(options.greenbusRules, {
-      ...options.greenbusQuote,
-      estimatedDurationMinutes: options.estimatedDurationMinutes,
-    });
+    const quoted = quoteGreenbusLaunch(options.greenbusRules, options.greenbusQuote);
     if (quoted) return quoted.price;
+    return 0;
+  }
+
+  if (options.serviceType === 'SHUTTLE_BUS' && options.greenbusRules?.length) {
+    return 0;
   }
 
   if (

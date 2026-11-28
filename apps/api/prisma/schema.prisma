@@ -170,7 +170,7 @@ model AuditLog {
 
 model Booking {
   id               String        @id @default(cuid())
-  bookingReference String        @unique // EVO-YYYYMMDD-XXXXX or REQ-YYYYMMDD-XXXXX
+  bookingReference String        @unique // ECO-DDMMMYY-XXXX (legacy EVO-YYYYMMDD-XXXXX)
 
   // User association
   userId         String?

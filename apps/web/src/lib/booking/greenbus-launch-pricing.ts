@@ -1,3 +1,10 @@
+import {
+  dateToBrusselsIso,
+  isWeekdayIso,
+  isWeekendIso,
+} from '@/lib/booking/brussels-pricing-time';
+import { quoteSelectedGreenbusConfiguration } from '@/lib/booking/greenbus-configurations';
+
 export type GreenbusRuleType =
   | 'WEEKDAY_TIME_WINDOW'
   | 'WEEKEND_DURATION_TIER'
@@ -17,11 +24,19 @@ export interface GreenbusLaunchRule {
 }
 
 export interface GreenbusQuoteInput {
+  /** YYYY-MM-DD — Brussels service day (preferred). */
+  departureDateIso?: string;
   departureDate: Date;
   departureTime: string;
+  returnDateIso?: string;
   returnDate?: Date;
   returnTime?: string;
   tripType: 'ONE_WAY' | 'ROUND_TRIP';
+  /** Hours the customer books (launch pricing — not derived from distance). */
+  bookedHours?: number;
+  /** User-selected admin tariff row (booking page). */
+  selectedRuleId?: string;
+  /** @deprecated Use bookedHours; ignored for new bookings. */
   estimatedDurationMinutes?: number;
 }
 
@@ -30,31 +45,36 @@ function parseTimeToMinutes(time: string): number {
   return (h ?? 0) * 60 + (m ?? 0);
 }
 
-function isWeekend(date: Date): boolean {
-  const d = date.getDay();
-  return d === 0 || d === 6;
+/** Hours between From and To (same day, or overnight if end ≤ start). */
+export function hoursInWeekdayWindow(
+  timeStart: string,
+  timeEnd: string,
+): number | null {
+  if (!timeStart?.trim() || !timeEnd?.trim()) return null;
+  const start = parseTimeToMinutes(timeStart.slice(0, 5));
+  const end = parseTimeToMinutes(timeEnd.slice(0, 5));
+  if (Number.isNaN(start) || Number.isNaN(end)) return null;
+  let diffMin = end - start;
+  if (diffMin <= 0) diffMin += 24 * 60;
+  return Math.round((diffMin / 60) * 100) / 100;
 }
 
-function isWeekday(date: Date): boolean {
-  const d = date.getDay();
-  return d >= 1 && d <= 5;
+function resolveDepartureIso(params: GreenbusQuoteInput): string {
+  if (params.departureDateIso) return params.departureDateIso;
+  return dateToBrusselsIso(params.departureDate);
+}
+
+function resolveReturnIso(params: GreenbusQuoteInput): string | undefined {
+  if (params.returnDateIso) return params.returnDateIso;
+  if (params.returnDate) return dateToBrusselsIso(params.returnDate);
+  return undefined;
 }
 
 function durationHoursFromParams(params: GreenbusQuoteInput): number {
-  if (
-    params.tripType === 'ROUND_TRIP' &&
-    params.returnTime &&
-    params.returnDate &&
-    params.departureDate.toDateString() === params.returnDate.toDateString()
-  ) {
-    const start = parseTimeToMinutes(params.departureTime);
-    const end = parseTimeToMinutes(params.returnTime);
-    if (end > start) return (end - start) / 60;
+  if (params.bookedHours != null && params.bookedHours > 0) {
+    return params.bookedHours;
   }
-  if (params.estimatedDurationMinutes != null && params.estimatedDurationMinutes > 0) {
-    return params.estimatedDurationMinutes / 60;
-  }
-  return 2;
+  return 0;
 }
 
 export function quoteGreenbusLaunch(
@@ -67,11 +87,19 @@ export function quoteGreenbusLaunch(
   if (active.length === 0) return null;
 
   const durationHours = durationHoursFromParams(params);
-  const date = params.departureDate;
+  const departureDateIso = resolveDepartureIso(params);
+  if (durationHours <= 0) return null;
 
-  if (isWeekend(date)) {
+  if (params.selectedRuleId) {
+    return quoteSelectedGreenbusConfiguration(
+      active,
+      params.selectedRuleId,
+      durationHours,
+    );
+  }
+
+  if (isWeekendIso(departureDateIso)) {
     const tiers = active.filter((r) => r.ruleType === 'WEEKEND_DURATION_TIER');
-    const overtime = active.find((r) => r.ruleType === 'WEEKEND_OVERTIME');
 
     const sortedTiers = [...tiers].sort(
       (a, b) => (a.weekendTierHours ?? 0) - (b.weekendTierHours ?? 0),
@@ -82,13 +110,7 @@ export function quoteGreenbusLaunch(
     );
 
     if (!matched && sortedTiers.length > 0) {
-      const fullDay = sortedTiers[sortedTiers.length - 1];
-      const fullDayHours = fullDay.weekendTierHours ?? 8;
-      const base = fullDay.priceEur;
-      const overtimeRate = overtime?.priceEur ?? 0;
-      const startedHours = Math.ceil(durationHours - fullDayHours);
-      const price = Math.round((base + startedHours * overtimeRate) * 100) / 100;
-      return { price, matchedLabel: `${fullDay.label} + overtime` };
+      return null;
     }
 
     if (matched) {
@@ -97,7 +119,7 @@ export function quoteGreenbusLaunch(
     return null;
   }
 
-  if (isWeekday(date)) {
+  if (isWeekdayIso(departureDateIso)) {
     const depMin = parseTimeToMinutes(params.departureTime);
     const windows = active.filter((r) => r.ruleType === 'WEEKDAY_TIME_WINDOW');
 

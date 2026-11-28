@@ -2,7 +2,6 @@
 
 import { useState, useCallback, useEffect } from 'react';
 import { usePricingSettings } from '@/hooks/usePricingSettings';
-import { useGreenbusLaunchPricing } from '@/hooks/useGreenbusLaunchPricing';
 import { calculateRoutePrice } from '@/lib/booking/route-pricing';
 import type { TripType } from '@/lib/booking/booking-draft';
 import type { RideMode, ServiceType } from '@/lib/booking/service-types';
@@ -38,6 +37,7 @@ export interface UseMapBookingOptions {
   passengerCount?: number;
   departureDateIso?: string;
   departureDate?: Date;
+  returnDateIso?: string;
   returnDate?: Date;
   departureTime?: string;
   returnTime?: string;
@@ -126,11 +126,10 @@ export function useMapBooking(options: UseMapBookingOptions = {}) {
     isError: isPricingError,
   } = usePricingSettings({
     departureDateIso: options.departureDateIso,
+    departureTime: options.departureTime,
     serviceType,
     rideMode: serviceType === 'DOOR2GATE' ? rideMode : undefined,
   });
-
-  const { data: greenbusRules } = useGreenbusLaunchPricing();
 
   const [from, setFromState] = useState<MapLocation | null>(null);
   const [to, setToState] = useState<MapLocation | null>(null);
@@ -147,26 +146,15 @@ export function useMapBooking(options: UseMapBookingOptions = {}) {
 
       try {
         const km = haversineKm(origin, destination);
-        const speedKmh = serviceType === 'DOOR2GATE' ? 70 : 80;
-        const estimatedDurationMinutes = Math.round((km / speedKmh) * 60);
-        const price = calculateRoutePrice(km, pricing, {
-          serviceType,
-          rideMode,
-          passengerCount,
-          fallbackRate: FALLBACK_PRICE_PER_KM,
-          estimatedDurationMinutes,
-          greenbusRules,
-          greenbusQuote:
-            options.departureDate && options.departureTime
-              ? {
-                  departureDate: options.departureDate,
-                  departureTime: options.departureTime,
-                  returnDate: options.returnDate,
-                  returnTime: options.returnTime,
-                  tripType: options.tripType ?? 'ONE_WAY',
-                }
-              : undefined,
-        });
+        const price =
+          serviceType === 'SHUTTLE_BUS'
+            ? 0
+            : calculateRoutePrice(km, pricing, {
+                serviceType,
+                rideMode,
+                passengerCount,
+                fallbackRate: FALLBACK_PRICE_PER_KM,
+              });
 
         setRouteInfo({
           distance: km,
@@ -187,10 +175,11 @@ export function useMapBooking(options: UseMapBookingOptions = {}) {
       serviceType,
       rideMode,
       passengerCount,
-      greenbusRules,
+      options.departureDateIso,
       options.departureDate,
-      options.departureTime,
+      options.returnDateIso,
       options.returnDate,
+      options.departureTime,
       options.returnTime,
       options.tripType,
     ],

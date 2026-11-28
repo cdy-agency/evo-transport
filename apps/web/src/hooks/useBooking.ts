@@ -40,7 +40,7 @@ export function useSendLongDistanceRequest() {
     mutationFn: (data: LongDistanceRequest) => bookingApi.sendLongDistanceRequest(data),
     onSuccess: (response) => {
       queryClient.invalidateQueries({ queryKey: queryKeys.bookings.lists() });
-      // Backend returns `requestId` (REQ-YYYYMMDD-XXXXX), not `bookingReference`
+      // Backend returns `requestId` (REQ-DDMMMYY-XXXX), not `bookingReference`
       toast.success(
         'Long Distance Request Sent!',
         `Reference: ${response.requestId}. Our team will contact you shortly.`,
@@ -293,9 +293,13 @@ export function mapFormToBookingRequest(
     returnTime?: string;
     passengerDetails: PassengerDetail[];
     price: number;
+    currency?: string;
     distance?: string;
     serviceType?: ServiceType;
     rideMode?: RideMode;
+    greenbusPricingRuleId?: string;
+    bookedServiceHours?: number;
+    pricingPackageLabel?: string;
   },
   userInfo?: { email?: string; name?: string; phone: string },
 ): CreateBookingRequest {
@@ -324,8 +328,17 @@ export function mapFormToBookingRequest(
     ...(formData.returnTime && { returnTime: formData.returnTime }),
     passengerDetails: formData.passengerDetails,
     price: formData.price,
-    currency: 'EUR',
+    currency: (formData.currency as CreateBookingRequest['currency']) ?? 'EUR',
     ...(formData.distance && { distance: formData.distance }),
+    ...(formData.greenbusPricingRuleId && {
+      greenbusPricingRuleId: formData.greenbusPricingRuleId,
+    }),
+    ...(formData.bookedServiceHours != null && {
+      bookedServiceHours: formData.bookedServiceHours,
+    }),
+    ...(formData.pricingPackageLabel && {
+      pricingPackageLabel: formData.pricingPackageLabel,
+    }),
   };
 }
 

@@ -12,6 +12,11 @@ import {
   parseDepartureDateUtc,
 } from './pricing-season.util';
 import { UpdatePricingDto } from './dto/update-pricing.dto';
+import {
+  brusselsInstantFromIsoAndTime,
+  BOOKING_PRICING_TIMEZONE,
+} from './brussels-booking-time';
+import { resolveCurrencyFromSchedule } from './currency-schedule.util';
 
 const SINGLETON_ID = 'default';
 
@@ -49,6 +54,7 @@ export interface PublicPricingDto {
 
 export interface GetPublicPricingOptions {
   departureDateIso?: string;
+  departureTime?: string;
   serviceType?: ServiceType;
   rideMode?: RideMode;
 }
@@ -128,6 +134,26 @@ export class PricingSettingsService {
     }
   }
 
+  private async resolveBookingCurrency(departure: Date): Promise<Currency> {
+    const active = await this.prisma.pricingConfigProfile.findFirst({
+      where: { isActive: true },
+      orderBy: { sortOrder: 'asc' },
+    });
+    if (!active) return Currency.EUR;
+
+    const slots = await this.prisma.pricingConfigSlot.findMany({
+      where: { profileId: active.id, isActive: true },
+      orderBy: { sortOrder: 'asc' },
+    });
+
+    return resolveCurrencyFromSchedule(
+      slots,
+      departure,
+      active.timezone || BOOKING_PRICING_TIMEZONE,
+      Currency.EUR,
+    );
+  }
+
   async ensureDefaults(): Promise<PricingSettings> {
     const existing = await this.prisma.pricingSettings.findUnique({
       where: { id: SINGLETON_ID },
@@ -149,6 +175,17 @@ export class PricingSettingsService {
       : new Date();
     const season = meteorologicalSeasonFromDate(ref);
 
+    let displayCurrency = row.currency;
+    if (options.departureDateIso) {
+      const time = options.departureTime?.trim() || '12:00';
+      const departureInstant = brusselsInstantFromIsoAndTime(
+        options.departureDateIso,
+        time,
+        BOOKING_PRICING_TIMEZONE,
+      );
+      displayCurrency = await this.resolveBookingCurrency(departureInstant);
+    }
+
     const greenbusPricing = this.toProfile(row, 'greenbus');
     const greentaxiPricing = this.toProfile(row, 'greentaxi');
     const servicePricing =
@@ -161,7 +198,7 @@ export class PricingSettingsService {
       summerPricePerKm: Number(row.summerPricePerKm),
       autumnPricePerKm: Number(row.autumnPricePerKm),
       winterPricePerKm: Number(row.winterPricePerKm),
-      currency: row.currency,
+      currency: displayCurrency,
       season,
       serviceType,
       servicePricing,

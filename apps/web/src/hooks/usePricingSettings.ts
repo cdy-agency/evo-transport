@@ -8,6 +8,7 @@ import type { RideMode, ServiceType } from '@/lib/booking/service-types';
 
 export interface UsePricingSettingsParams {
   departureDateIso?: string;
+  departureTime?: string;
   serviceType?: ServiceType;
   rideMode?: RideMode;
 }
@@ -17,10 +18,12 @@ export interface UsePricingSettingsParams {
  */
 export function usePricingSettings(params?: UsePricingSettingsParams) {
   const departureDateIso = params?.departureDateIso;
+  const departureTime = params?.departureTime;
   const serviceType = params?.serviceType ?? 'SHUTTLE_BUS';
   const rideMode = params?.rideMode;
   const key = [
     departureDateIso ?? '__current__',
+    departureTime ?? '__time__',
     serviceType,
     rideMode ?? '__none__',
   ].join('|');
@@ -30,6 +33,7 @@ export function usePricingSettings(params?: UsePricingSettingsParams) {
     queryFn: () =>
       settingsApi.getPricing({
         departureDate: departureDateIso,
+        departureTime: departureTime,
         serviceType,
         rideMode: serviceType === 'DOOR2GATE' ? (rideMode ?? 'PRIVATE') : undefined,
       }),

@@ -297,6 +297,10 @@ export function MapBookingControls({
                     <p className="text-flibco-sm text-muted-foreground py-0.5">
                       Manual location — price confirmed on booking page.
                     </p>
+                  ) : serviceType === 'SHUTTLE_BUS' && bothSelected && !error ? (
+                    <p className="text-flibco-sm text-muted-foreground py-0.5">
+                      Bus package & price on the booking page.
+                    </p>
                   ) : routeInfo?.isLongDistance ? (
                     <p className="flex items-center gap-1 text-flibco-sm text-amber-700 py-0.5">
                       <AlertTriangle className="h-3 w-3 shrink-0" />

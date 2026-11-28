@@ -11,6 +11,7 @@ import {
   Menu,
   X,
   Settings,
+  CircleDollarSign,
 } from 'lucide-react';
 import { cn } from '@/utils/utils';
 import Image from 'next/image';
@@ -51,6 +52,12 @@ const navItems = [
     label: 'Payments',
     href: '/admin/payments',
     icon: CreditCard,
+    active: true,
+  },
+  {
+    label: 'Price',
+    href: '/admin/price',
+    icon: CircleDollarSign,
     active: true,
   },
   {

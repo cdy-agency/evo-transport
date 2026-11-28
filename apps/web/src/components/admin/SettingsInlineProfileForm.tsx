@@ -51,7 +51,8 @@ export function SettingsInlineProfileForm({
       <div>
         <h2 className="text-base font-semibold">Your account</h2>
         <p className="text-sm text-muted-foreground mt-1">
-          Name and contact for signing in. Greenbus and Greentaxi are on the other tabs.
+          Name and contact for signing in. Bus and taxi prices are under{' '}
+          <strong className="text-foreground">Price</strong> in the sidebar.
         </p>
       </div>
 

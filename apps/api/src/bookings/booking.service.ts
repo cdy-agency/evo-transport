@@ -32,10 +32,10 @@ import {
   GuestReplyDto,
   GuestMessageDto,
 } from './dto/booking-message.dto';
-import { BookingListResponse } from 'src/types/booking.types';
 import { randomBytes } from 'crypto';
 import { format } from 'date-fns';
 import { ResponseUtil } from 'src/utils/response.util';
+import { generateBookingReference } from 'src/utils/booking-reference';
 
 const BOOKING_INCLUDE = {
   user: { select: { id: true, email: true, firstName: true, lastName: true } },
@@ -58,13 +58,6 @@ export class BookingService {
   ) {}
 
   // ─── Helpers ───────────────────────────────────────────────────────────────
-
-  private generateReference(prefix: 'EVO' | 'REQ'): string {
-    const d = new Date();
-    const date = `${d.getFullYear()}${String(d.getMonth() + 1).padStart(2, '0')}${String(d.getDate()).padStart(2, '0')}`;
-    const rand = randomBytes(3).toString('hex').toUpperCase().slice(0, 5);
-    return `${prefix}-${date}-${rand}`;
-  }
 
   private parsePassengerDetails(raw: any): any[] {
     if (!raw) return [];
@@ -214,7 +207,7 @@ export class BookingService {
 
     const booking = await this.prisma.booking.create({
       data: {
-        bookingReference: this.generateReference('EVO'),
+        bookingReference: generateBookingReference('ECO'),
         userId,
         guestSessionId,
         guestEmail: dto.guestEmail,
@@ -244,6 +237,20 @@ export class BookingService {
         price: Number(dto.price),
         currency: dto.currency || Currency.RWF,
         status: BookingStatus.PENDING,
+        ...(dto.pricingPackageLabel || dto.greenbusPricingRuleId
+          ? {
+              requestMessage: [
+                dto.pricingPackageLabel &&
+                  `Package: ${dto.pricingPackageLabel}`,
+                dto.bookedServiceHours != null &&
+                  `Service hours: ${dto.bookedServiceHours}h`,
+                dto.greenbusPricingRuleId &&
+                  `Rule: ${dto.greenbusPricingRuleId}`,
+              ]
+                .filter(Boolean)
+                .join(' · '),
+            }
+          : {}),
       },
       include: BOOKING_INCLUDE,
     });
@@ -383,7 +390,7 @@ export class BookingService {
 
     const { serviceType, rideMode } = this.resolveServiceFields(dto);
 
-    const requestId = this.generateReference('REQ');
+    const requestId = generateBookingReference('REQ');
     const passengerList = dto.passengerDetails
       .map(
         (p, i) =>
@@ -1171,7 +1178,7 @@ export class BookingService {
 
   async getBookingByReference(reference: string) {
     const booking = await this.prisma.booking.findUnique({
-      where: { bookingReference: reference },
+      where: { bookingReference: reference.trim().toUpperCase() },
       include: BOOKING_INCLUDE,
     });
     if (!booking) throw new NotFoundException(`Booking ${reference} not found`);

@@ -208,4 +208,22 @@ export class CreateBookingDto {
   @IsOptional()
   @IsEnum(Currency)
   currency?: Currency;
+
+  @ApiPropertyOptional({ description: 'Greenbus admin tariff row id' })
+  @IsOptional()
+  @IsString()
+  greenbusPricingRuleId?: string;
+
+  @ApiPropertyOptional({ description: 'Booked bus service hours' })
+  @IsOptional()
+  @IsNumber()
+  @Min(0.5)
+  @Max(48)
+  @Type(() => Number)
+  bookedServiceHours?: number;
+
+  @ApiPropertyOptional({ description: 'Selected package label' })
+  @IsOptional()
+  @IsString()
+  pricingPackageLabel?: string;
 }

@@ -12,6 +12,10 @@ export interface BookingDraft {
   returnDate: Date;
   departureTime: string;
   returnTime: string;
+  /** Greenbus: booked service hours (capped by selected package). */
+  bookedHours: number;
+  /** Greenbus: admin tariff row chosen on /booking. */
+  greenbusRuleId: string | null;
   adults: number;
   children: number;
   wheelchairCount: number;
@@ -23,6 +27,8 @@ export interface BookingDraftStored {
   returnDate?: string;
   departureTime?: string;
   returnTime?: string;
+  bookedHours?: number;
+  greenbusRuleId?: string | null;
   adults?: number;
   children?: number;
   wheelchairCount?: number;
@@ -36,6 +42,8 @@ export function createDefaultBookingDraft(): BookingDraft {
     returnDate: today,
     departureTime: '09:00',
     returnTime: '17:00',
+    bookedHours: 2,
+    greenbusRuleId: null,
     adults: 1,
     children: 0,
     wheelchairCount: 0,
@@ -55,6 +63,8 @@ export function serializeBookingDraft(draft: BookingDraft): BookingDraftStored {
     returnDate: toDateKey(draft.returnDate),
     departureTime: draft.departureTime,
     returnTime: draft.returnTime,
+    bookedHours: draft.bookedHours,
+    greenbusRuleId: draft.greenbusRuleId,
     adults: draft.adults,
     children: draft.children,
     wheelchairCount: draft.wheelchairCount,
@@ -68,6 +78,12 @@ export function hydrateBookingDraft(stored: BookingDraftStored): Partial<Booking
   if (stored.returnDate) patch.returnDate = parseDateKey(stored.returnDate);
   if (stored.departureTime) patch.departureTime = stored.departureTime;
   if (stored.returnTime) patch.returnTime = stored.returnTime;
+  if (stored.bookedHours != null && stored.bookedHours > 0) {
+    patch.bookedHours = stored.bookedHours;
+  }
+  if (stored.greenbusRuleId) {
+    patch.greenbusRuleId = stored.greenbusRuleId;
+  }
   if (stored.adults != null) patch.adults = stored.adults;
   if (stored.children != null) patch.children = stored.children;
   if (stored.wheelchairCount != null) patch.wheelchairCount = stored.wheelchairCount;

@@ -35,6 +35,9 @@ export interface CreateBookingRequest {
   price: number;
   currency?: Currency;
   distance?: string;
+  greenbusPricingRuleId?: string;
+  bookedServiceHours?: number;
+  pricingPackageLabel?: string;
 }
 
 export interface BookingFilterParams {

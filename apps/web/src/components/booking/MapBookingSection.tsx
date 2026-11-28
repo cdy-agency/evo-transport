@@ -83,6 +83,10 @@ export function MapBookingSection() {
     passengerCount,
     departureDateIso: toDateKey(tripDraft.departureDate),
     departureDate: tripDraft.departureDate,
+    returnDateIso:
+      tripDraft.tripType === 'ROUND_TRIP' && tripDraft.returnDate
+        ? toDateKey(tripDraft.returnDate)
+        : undefined,
     returnDate: tripDraft.returnDate,
     departureTime: tripDraft.departureTime,
     returnTime: tripDraft.returnTime,

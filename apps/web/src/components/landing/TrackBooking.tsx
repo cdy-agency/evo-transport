@@ -19,6 +19,12 @@ import {
   CardTitle,
 } from '@/components/ui/card';
 import { toast } from '@/components/ui/toast';
+import {
+  BOOKING_REFERENCE_EXAMPLE,
+  REQUEST_REFERENCE_EXAMPLE,
+  isValidBookingReference,
+  normalizeBookingReference,
+} from '@/lib/booking/booking-reference';
 
 export function TrackBooking() {
   const router = useRouter();
@@ -27,12 +33,11 @@ export function TrackBooking() {
   const [isSearching, setIsSearching] = useState(false);
 
   const validateReference = (ref: string) => {
-    const pattern = /^(EVO|REQ)-\d{8}-[A-Z0-9]{5}$/i;
-    if (!ref) {
+    if (!ref.trim()) {
       return 'Please enter a booking reference';
     }
-    if (!pattern.test(ref.toUpperCase())) {
-      return 'Invalid booking reference format (e.g., EVO-20260310-70F27 or REQ-20260317-6A36D)';
+    if (!isValidBookingReference(ref)) {
+      return `Invalid format (e.g. ${BOOKING_REFERENCE_EXAMPLE} or ${REQUEST_REFERENCE_EXAMPLE})`;
     }
     return '';
   };
@@ -48,7 +53,9 @@ export function TrackBooking() {
     setSearchError('');
 
     try {
-      router.push(`/booking/lookup?ref=${bookingRef.toUpperCase()}`);
+      router.push(
+        `/booking/lookup?ref=${encodeURIComponent(normalizeBookingReference(bookingRef))}`,
+      );
     } catch {
       toast.error('Search failed', 'Please try again later');
       setIsSearching(false);
@@ -96,8 +103,8 @@ export function TrackBooking() {
                 Find Your Booking
               </CardTitle>
               <CardDescription className="text-flibco-sm">
-                Enter your booking reference (e.g., EVO-20260310-70F27 or
-                REQ-20260317-6A36D)
+                Enter your reference (e.g. {BOOKING_REFERENCE_EXAMPLE} or{' '}
+                {REQUEST_REFERENCE_EXAMPLE})
               </CardDescription>
             </CardHeader>
 
@@ -112,7 +119,7 @@ export function TrackBooking() {
                     <Input
                       id="booking-ref"
                       type="text"
-                      placeholder="EVO- or REQ-xxxx-xxxx"
+                      placeholder="ECO-29NOV26-K7M3"
                       value={bookingRef}
                       onChange={(e) => {
                         setBookingRef(e.target.value);
@@ -120,7 +127,7 @@ export function TrackBooking() {
                       }}
                       onKeyPress={handleKeyPress}
                       className={cn(
-                        'pl-10 h-12 font-mono text-flibco-body',
+                        'pl-10 h-12 text-flibco-body tracking-wide uppercase',
                         searchError &&
                           'border-destructive focus-visible:ring-destructive',
                       )}

@@ -101,7 +101,7 @@ Thank you for choosing EVO Transport!
     const url = window.URL.createObjectURL(blob);
     const a = document.createElement('a');
     a.href = url;
-    a.download = `EVO-${booking.bookingReference}.txt`;
+    a.download = `${booking.bookingReference}.txt`;
     a.click();
     window.URL.revokeObjectURL(url);
 
@@ -213,7 +213,7 @@ Thank you for choosing EVO Transport!
                 </div>
                 <Badge
                   variant="outline"
-                  className="text-lg px-6 py-2 border-primary text-primary font-mono"
+                  className="text-lg px-6 py-2 border-primary text-primary tracking-wide"
                 >
                   {booking.bookingReference}
                 </Badge>

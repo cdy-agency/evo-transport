@@ -8,6 +8,7 @@ import { Input } from '@/components/ui/input';
 import { ConfirmModal } from '@/components/ui/confirm-modal';
 import {
   GREENBUS_WEEKEND_LAUNCH_PRESETS,
+  hoursInWeekdayWindow,
   type GreenbusLaunchRule,
 } from '@/lib/booking/greenbus-launch-pricing';
 import { settingsApi } from '@/lib/api/settings-api';
@@ -73,11 +74,21 @@ export const GreenbusPricingSimpleEditor = forwardRef<
   useEffect(() => {
     if (dirty || !serverRules) return;
     setRules(
-      serverRules.map((r) => ({
-        ...r,
-        timeStart: r.timeStart ?? null,
-        timeEnd: r.timeEnd ?? null,
-      })),
+      serverRules.map((r) => {
+        const timeStart = r.timeStart ?? null;
+        const timeEnd = r.timeEnd ?? null;
+        let maxDurationHours = r.maxDurationHours;
+        if (r.ruleType === 'WEEKDAY_TIME_WINDOW' && timeStart && timeEnd) {
+          const auto = hoursInWeekdayWindow(timeStart, timeEnd);
+          if (auto != null) maxDurationHours = auto;
+        }
+        return {
+          ...r,
+          timeStart,
+          timeEnd,
+          maxDurationHours,
+        };
+      }),
     );
   }, [serverRules, dirty]);
 
@@ -92,6 +103,24 @@ export const GreenbusPricingSimpleEditor = forwardRef<
 
   const patchById = (id: string, patch: Partial<RuleFormRow>) => {
     setRules((prev) => prev.map((r) => (r.id === id ? { ...r, ...patch } : r)));
+    setDirty(true);
+  };
+
+  const patchWeekdayWindow = (
+    id: string,
+    patch: Partial<Pick<RuleFormRow, 'timeStart' | 'timeEnd'>>,
+  ) => {
+    setRules((prev) =>
+      prev.map((r) => {
+        if (r.id !== id) return r;
+        const next = { ...r, ...patch };
+        if (next.timeStart && next.timeEnd) {
+          const auto = hoursInWeekdayWindow(next.timeStart, next.timeEnd);
+          if (auto != null) next.maxDurationHours = auto;
+        }
+        return next;
+      }),
+    );
     setDirty(true);
   };
 
@@ -186,8 +215,10 @@ export const GreenbusPricingSimpleEditor = forwardRef<
       <div>
         <h3 className="text-sm font-semibold">Monday–Friday</h3>
         <p className="text-xs text-muted-foreground mt-0.5 mb-2">
-          Price when departure is inside the time band and trip length is within the max
-          hours.
+          Departure must fall between <strong className="text-foreground">From</strong>{' '}
+          and <strong className="text-foreground">To</strong>.{' '}
+          <strong className="text-foreground">Max hours</strong> is calculated from that
+          interval (e.g. 09:00–14:00 → 5h).
         </p>
         <div className="overflow-x-auto rounded-lg border">
           <table className="w-full text-sm min-w-[520px]">
@@ -196,7 +227,9 @@ export const GreenbusPricingSimpleEditor = forwardRef<
                 <th className={th}>Label</th>
                 <th className={th}>From</th>
                 <th className={th}>To</th>
-                <th className={th}>Max hours</th>
+                <th className={th} title="Calculated from From and To">
+                  Max hours
+                </th>
                 <th className={th}>€ excl. VAT</th>
                 <th className="w-10" />
               </tr>
@@ -226,7 +259,9 @@ export const GreenbusPricingSimpleEditor = forwardRef<
                         type="time"
                         value={row.timeStart ?? ''}
                         onChange={(e) =>
-                          patchById(row.id, { timeStart: e.target.value })
+                          patchWeekdayWindow(row.id, {
+                            timeStart: e.target.value,
+                          })
                         }
                         className="h-8 w-[7.5rem]"
                       />
@@ -235,23 +270,21 @@ export const GreenbusPricingSimpleEditor = forwardRef<
                       <Input
                         type="time"
                         value={row.timeEnd ?? ''}
-                        onChange={(e) => patchById(row.id, { timeEnd: e.target.value })}
+                        onChange={(e) =>
+                          patchWeekdayWindow(row.id, { timeEnd: e.target.value })
+                        }
                         className="h-8 w-[7.5rem]"
                       />
                     </td>
                     <td className="py-2 pr-2">
-                      <Input
-                        type="number"
-                        step="0.5"
-                        min={0}
-                        value={row.maxDurationHours ?? ''}
-                        onChange={(e) =>
-                          patchById(row.id, {
-                            maxDurationHours: parseFloat(e.target.value) || null,
-                          })
-                        }
-                        className="h-8 w-16"
-                      />
+                      <span
+                        className="inline-flex h-8 min-w-16 items-center justify-center rounded-md border border-transparent bg-muted/50 px-2 text-sm tabular-nums text-foreground"
+                        title="Auto from From → To"
+                      >
+                        {row.timeStart && row.timeEnd
+                          ? (hoursInWeekdayWindow(row.timeStart, row.timeEnd) ?? '—')
+                          : (row.maxDurationHours ?? '—')}
+                      </span>
                     </td>
                     <td className="py-2 pr-2">
                       <Input

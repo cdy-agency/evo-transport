@@ -56,6 +56,7 @@ export interface UpdateServicePricingBody {
 
 export interface GetPricingParams {
   departureDate?: string;
+  departureTime?: string;
   serviceType?: ServiceType;
   rideMode?: RideMode;
 }
@@ -120,6 +121,9 @@ export const settingsApi = {
     const search = new URLSearchParams();
     if (params?.departureDate) {
       search.set('departureDate', params.departureDate);
+    }
+    if (params?.departureTime) {
+      search.set('departureTime', params.departureTime);
     }
     if (params?.serviceType) {
       search.set('serviceType', params.serviceType);

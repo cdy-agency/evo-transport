@@ -75,14 +75,6 @@ function Button({
     </svg>
   );
 
-  const childForSlot = asChild
-    ? React.createElement(
-        'span',
-        null,
-        isLoading ? [spinnerSvg, innerContent] : innerContent,
-      )
-    : null;
-
   return (
     <Comp
       data-slot="button"
@@ -91,7 +83,14 @@ function Button({
       {...props}
     >
       {asChild ? (
-        childForSlot
+        isLoading ? (
+          <span className="inline-flex items-center justify-center gap-2">
+            {spinnerSvg}
+            {loadingText || 'Loading...'}
+          </span>
+        ) : (
+          children
+        )
       ) : (
         <>
           {isLoading && spinnerSvg}
