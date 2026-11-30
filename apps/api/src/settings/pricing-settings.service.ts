@@ -50,6 +50,7 @@ export interface PublicPricingDto {
   door2GateSharedSummerPricePerKm?: number;
   door2GateSharedAutumnPricePerKm?: number;
   door2GateSharedWinterPricePerKm?: number;
+  greenbusDailyBusCapacity: number;
 }
 
 export interface GetPublicPricingOptions {
@@ -228,6 +229,7 @@ export class PricingSettingsService {
       door2GateSharedWinterPricePerKm: Number(
         row.door2GateSharedWinterPricePerKm,
       ),
+      greenbusDailyBusCapacity: row.greenbusDailyBusCapacity,
     };
 
     if (serviceType === ServiceType.DOOR2GATE) {
@@ -275,6 +277,10 @@ export class PricingSettingsService {
 
     for (const key of numericFields) {
       if (dto[key] !== undefined) data[key] = dto[key]!;
+    }
+
+    if (dto.greenbusDailyBusCapacity !== undefined) {
+      data.greenbusDailyBusCapacity = dto.greenbusDailyBusCapacity;
     }
 
     if (dto.greenbusMinimumFare !== undefined) {

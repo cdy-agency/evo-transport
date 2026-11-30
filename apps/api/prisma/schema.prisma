@@ -325,6 +325,8 @@ model PricingSettings {
   greenbusPlatformCost   Decimal  @default(50) @db.Decimal(12, 2)
   greenbusExtraKmRate    Decimal  @default(2.5) @db.Decimal(12, 4)
   greenbusExtraKmMaxCap  Decimal  @default(350) @db.Decimal(12, 2)
+  /// How many Greenbus vehicles can be booked on the same calendar day (Brussels date).
+  greenbusDailyBusCapacity Int    @default(2)
 
   // Greentaxi (Door2Gate) structured fare
   greentaxiBaseFare       Decimal  @default(50) @db.Decimal(12, 2)

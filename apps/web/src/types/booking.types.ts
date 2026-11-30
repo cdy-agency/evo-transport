@@ -182,7 +182,11 @@ export interface PopularRoute {
 
 export interface AvailabilityResponse {
   available: boolean;
+  /** For Greenbus: buses left that day. */
   remainingSpots: number;
   totalBookings: number;
   date: string;
+  capacity?: number;
+  bookedBuses?: number;
+  remainingBuses?: number;
 }

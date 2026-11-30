@@ -18,7 +18,7 @@ import {
 import { ConfirmModal } from '@/components/ui/confirm-modal';
 import {
   settingsApi,
-  type CurrencyScheduleConfig,
+  type PricingProfilesConfig,
   type SupportedCurrency,
 } from '@/lib/api/settings-api';
 import { useCurrencySchedule } from '@/hooks/useCurrencySchedule';
@@ -72,15 +72,33 @@ function newRule(sort: number): RuleRow {
   };
 }
 
-function configToRows(config: CurrencyScheduleConfig): RuleRow[] {
-  return config.rules.map((r) => ({
-    localId: r.id,
-    label: r.label,
-    hourStart: r.hourStart,
-    hourEnd: r.hourEnd,
-    currency: r.currency,
-    isActive: r.isActive,
+function activeProfile(config: PricingProfilesConfig) {
+  return (
+    config.profiles.find((p) => p.id === config.activeProfileId) ??
+    config.profiles.find((p) => p.isActive) ??
+    config.profiles[0] ??
+    null
+  );
+}
+
+function configToRows(config: PricingProfilesConfig): RuleRow[] {
+  const profile = activeProfile(config);
+  if (!profile) return [];
+  return profile.slots.map((s) => ({
+    localId: s.id,
+    label: s.label,
+    hourStart: s.hourStart,
+    hourEnd: s.hourEnd,
+    currency: s.currency as SupportedCurrency,
+    isActive: s.isActive,
   }));
+}
+
+function configTimezone(config: PricingProfilesConfig): (typeof TIMEZONES)[number] {
+  const tz = activeProfile(config)?.timezone ?? 'Europe/Brussels';
+  return TIMEZONES.includes(tz as (typeof TIMEZONES)[number])
+    ? (tz as (typeof TIMEZONES)[number])
+    : 'Europe/Brussels';
 }
 
 export function CurrencyScheduleEditor() {
@@ -97,11 +115,7 @@ export function CurrencyScheduleEditor() {
   useEffect(() => {
     if (dirty || !config) return;
     setAutoEnabled(config.currencyAutoEnabled);
-    setTimezone(
-      (TIMEZONES.includes(config.currencyTimezone as (typeof TIMEZONES)[number])
-        ? config.currencyTimezone
-        : 'Europe/Brussels') as (typeof TIMEZONES)[number],
-    );
+    setTimezone(configTimezone(config));
     setRules(configToRows(config));
   }, [config, dirty]);
 

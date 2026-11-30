@@ -164,4 +164,7 @@ export interface AvailabilityResponse {
   remainingSpots: number;
   totalBookings: number;
   date: string;
+  capacity?: number;
+  bookedBuses?: number;
+  remainingBuses?: number;
 }

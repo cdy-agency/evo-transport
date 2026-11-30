@@ -1,7 +1,7 @@
 import { ApiPropertyOptional } from '@nestjs/swagger';
 import { Currency } from '@prisma/client';
 import { Type } from 'class-transformer';
-import { IsEnum, IsNumber, IsOptional, Max, Min } from 'class-validator';
+import { IsEnum, IsInt, IsNumber, IsOptional, Max, Min } from 'class-validator';
 
 export class UpdatePricingDto {
   @ApiPropertyOptional({ enum: Currency, default: Currency.EUR })
@@ -209,4 +209,15 @@ export class UpdatePricingDto {
   @Min(0)
   @Max(9999)
   door2GateSharedWinterPricePerKm?: number;
+
+  @ApiPropertyOptional({
+    example: 2,
+    description: 'Max Greenbus vehicles bookable per calendar day',
+  })
+  @IsOptional()
+  @Type(() => Number)
+  @IsInt()
+  @Min(1)
+  @Max(99)
+  greenbusDailyBusCapacity?: number;
 }

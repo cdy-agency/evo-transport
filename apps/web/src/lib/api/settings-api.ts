@@ -37,6 +37,7 @@ export interface PublicPricingSettings {
   door2GateSharedSummerPricePerKm?: number;
   door2GateSharedAutumnPricePerKm?: number;
   door2GateSharedWinterPricePerKm?: number;
+  greenbusDailyBusCapacity: number;
 }
 
 export interface UpdateServicePricingBody {
@@ -52,7 +53,17 @@ export interface UpdateServicePricingBody {
   greentaxiPlatformCost: number;
   greentaxiExtraKmRate: number;
   greentaxiExtraKmMaxCap: number;
+  greenbusDailyBusCapacity?: number;
 }
+
+export type PatchPricingSettingsBody = Partial<UpdateServicePricingBody> & {
+  greenbusDailyBusCapacity?: number;
+  springPricePerKm?: number;
+  summerPricePerKm?: number;
+  autumnPricePerKm?: number;
+  winterPricePerKm?: number;
+  currency?: string;
+};
 
 export interface GetPricingParams {
   departureDate?: string;
@@ -135,7 +146,7 @@ export const settingsApi = {
     return apiClient.get<PublicPricingSettings>(`/settings/pricing${q ? `?${q}` : ''}`);
   },
 
-  updateServicePricing: (body: UpdateServicePricingBody) =>
+  updateServicePricing: (body: PatchPricingSettingsBody) =>
     apiClient.patch<PublicPricingSettings>('/admin/settings/pricing', body),
 
   getGreenbusLaunchPricing: () =>
@@ -208,7 +219,7 @@ export const settingsApi = {
     ),
 
   getCurrencySchedule: () =>
-    apiClient.get<PricingProfilesConfig>('/admin/settings/pricing-profiles'),
+    apiClient.get<PricingProfilesConfig>('/admin/settings/currency-schedule'),
 
   replaceCurrencySchedule: (body: {
     currencyAutoEnabled: boolean;

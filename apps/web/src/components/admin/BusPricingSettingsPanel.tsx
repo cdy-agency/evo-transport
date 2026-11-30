@@ -14,6 +14,10 @@ import {
   GreenbusPricingSimpleEditor,
   type GreenbusPricingSimpleHandle,
 } from '@/components/admin/GreenbusPricingSimpleEditor';
+import {
+  GreenbusFleetCapacityEditor,
+  type GreenbusFleetCapacityHandle,
+} from '@/components/admin/GreenbusFleetCapacityEditor';
 
 type Props = {
   config: PricingProfilesConfig | undefined;
@@ -22,23 +26,26 @@ type Props = {
 
 export function BusPricingSettingsPanel({ config, loadingProfiles }: Props) {
   const currencyRef = useRef<BookingCurrencyHandle>(null);
+  const fleetRef = useRef<GreenbusFleetCapacityHandle>(null);
   const busRef = useRef<GreenbusPricingSimpleHandle>(null);
   const [currencyDirty, setCurrencyDirty] = useState(false);
+  const [fleetDirty, setFleetDirty] = useState(false);
   const [busDirty, setBusDirty] = useState(false);
   const [saving, setSaving] = useState(false);
 
   const profileId = config?.activeProfileId ?? undefined;
-  const anyDirty = currencyDirty || busDirty;
+  const anyDirty = currencyDirty || fleetDirty || busDirty;
 
   const saveAll = async () => {
     setSaving(true);
     try {
       const okCurrency = await currencyRef.current?.saveIfDirty();
+      const okFleet = await fleetRef.current?.saveIfDirty();
       const okBus = await busRef.current?.saveIfDirty();
-      if (okCurrency !== false && okBus !== false) {
+      if (okCurrency !== false && okFleet !== false && okBus !== false) {
         toast.success(
           'Bus & booking saved',
-          'Currency and Greenbus prices are updated.',
+          'Currency, fleet capacity, and Greenbus prices are updated.',
         );
       }
     } finally {
@@ -80,8 +87,13 @@ export function BusPricingSettingsPanel({ config, loadingProfiles }: Props) {
       </section>
 
       <section className="space-y-2">
+        <h3 className="text-sm font-medium text-foreground">② Fleet capacity</h3>
+        <GreenbusFleetCapacityEditor ref={fleetRef} onDirtyChange={setFleetDirty} />
+      </section>
+
+      <section className="space-y-2">
         <h3 className="text-sm font-medium text-foreground">
-          ② Greenbus prices (excl. VAT)
+          ③ Greenbus prices (excl. VAT)
         </h3>
         <GreenbusPricingSimpleEditor
           ref={busRef}

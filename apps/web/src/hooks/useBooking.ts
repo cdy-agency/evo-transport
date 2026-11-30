@@ -24,6 +24,7 @@ export function useCreateBooking() {
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: queryKeys.bookings.lists() });
       queryClient.invalidateQueries({ queryKey: queryKeys.bookings.popular() });
+      queryClient.invalidateQueries({ queryKey: ['bookings', 'shuttle-availability'] });
     },
     onError: (error: ApiError) => {
       toast.error('Booking Failed', error.message || 'Unable to process your booking.');
@@ -107,6 +108,18 @@ export function useCheckAvailability() {
   return useMutation({
     mutationFn: ({ departureDate, route }: { departureDate: string; route: string }) =>
       bookingApi.checkAvailability(departureDate, route),
+  });
+}
+
+export function useShuttleDayAvailability(
+  departureDateIso: string | undefined,
+  enabled: boolean,
+) {
+  return useQuery({
+    queryKey: ['bookings', 'shuttle-availability', departureDateIso],
+    queryFn: () => bookingApi.checkAvailability(departureDateIso!),
+    enabled: enabled && !!departureDateIso,
+    staleTime: 1000 * 30,
   });
 }
 

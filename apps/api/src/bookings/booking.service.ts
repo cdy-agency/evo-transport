@@ -3,6 +3,7 @@ import {
   NotFoundException,
   BadRequestException,
   ForbiddenException,
+  ConflictException,
   Logger,
 } from '@nestjs/common';
 import { PrismaService } from 'src/prisma/prisma.service';
@@ -36,6 +37,12 @@ import { randomBytes } from 'crypto';
 import { format } from 'date-fns';
 import { ResponseUtil } from 'src/utils/response.util';
 import { generateBookingReference } from 'src/utils/booking-reference';
+import {
+  DEFAULT_GREENBUS_DAILY_BUS_CAPACITY,
+  isDepartureDateIso,
+  SHUTTLE_CAPACITY_STATUSES,
+  utcDayRangeForDepartureIso,
+} from './shuttle-capacity.util';
 
 const BOOKING_INCLUDE = {
   user: { select: { id: true, email: true, firstName: true, lastName: true } },
@@ -58,6 +65,60 @@ export class BookingService {
   ) {}
 
   // ─── Helpers ───────────────────────────────────────────────────────────────
+
+  private async getGreenbusDailyBusCapacity(
+    db: Prisma.TransactionClient | PrismaService = this.prisma,
+  ): Promise<number> {
+    const row = await db.pricingSettings.findUnique({
+      where: { id: 'default' },
+    });
+    return row?.greenbusDailyBusCapacity ?? DEFAULT_GREENBUS_DAILY_BUS_CAPACITY;
+  }
+
+  async getShuttleDayAvailability(departureDateIso: string) {
+    if (!isDepartureDateIso(departureDateIso)) {
+      throw new BadRequestException('departureDate must be YYYY-MM-DD');
+    }
+    const capacity = await this.getGreenbusDailyBusCapacity();
+    const { start, end } = utcDayRangeForDepartureIso(departureDateIso);
+    const bookedBuses = await this.prisma.booking.count({
+      where: {
+        serviceType: ServiceType.SHUTTLE_BUS,
+        status: { in: SHUTTLE_CAPACITY_STATUSES },
+        departureDate: { gte: start, lt: end },
+      },
+    });
+    const remainingBuses = Math.max(0, capacity - bookedBuses);
+    return {
+      available: remainingBuses > 0,
+      remainingSpots: remainingBuses,
+      totalBookings: bookedBuses,
+      date: departureDateIso,
+      capacity,
+      bookedBuses,
+      remainingBuses,
+    };
+  }
+
+  private async assertShuttleBusAvailableForDate(
+    departureDateIso: string,
+    tx: Prisma.TransactionClient,
+  ) {
+    const capacity = await this.getGreenbusDailyBusCapacity(tx);
+    const { start, end } = utcDayRangeForDepartureIso(departureDateIso);
+    const bookedBuses = await tx.booking.count({
+      where: {
+        serviceType: ServiceType.SHUTTLE_BUS,
+        status: { in: SHUTTLE_CAPACITY_STATUSES },
+        departureDate: { gte: start, lt: end },
+      },
+    });
+    if (bookedBuses >= capacity) {
+      throw new ConflictException(
+        `All ${capacity} Greenbus vehicles are already booked for this date. Please choose another day.`,
+      );
+    }
+  }
 
   private parsePassengerDetails(raw: any): any[] {
     if (!raw) return [];
@@ -205,54 +266,59 @@ export class BookingService {
 
     const { serviceType, rideMode } = this.resolveServiceFields(dto);
 
-    const booking = await this.prisma.booking.create({
-      data: {
-        bookingReference: generateBookingReference('ECO'),
-        userId,
-        guestSessionId,
-        guestEmail: dto.guestEmail,
-        guestName: dto.guestName,
-        guestPhone: dto.guestPhone,
-        tripType: dto.tripType,
-        serviceType,
-        rideMode,
-        fromLocation: dto.fromLocation,
-        toLocation: dto.toLocation,
-        fromCode: dto.fromCode,
-        toCode: dto.toCode,
-        fromCity: dto.fromCity,
-        toCity: dto.toCity,
-        fromLatitude: dto.fromLatitude,
-        fromLongitude: dto.fromLongitude,
-        toLatitude: dto.toLatitude,
-        toLongitude: dto.toLongitude,
-        distance: dto.distance,
-        departureDate: new Date(dto.departureDate),
-        returnDate: dto.returnDate ? new Date(dto.returnDate) : null,
-        departureTime: dto.departureTime,
-        returnTime: dto.returnTime,
-        passengers: dto.passengerDetails.length,
-        passengerDetails:
-          dto.passengerDetails as unknown as Prisma.InputJsonValue,
-        price: Number(dto.price),
-        currency: dto.currency || Currency.RWF,
-        status: BookingStatus.PENDING,
-        ...(dto.pricingPackageLabel || dto.greenbusPricingRuleId
-          ? {
-              requestMessage: [
-                dto.pricingPackageLabel &&
-                  `Package: ${dto.pricingPackageLabel}`,
-                dto.bookedServiceHours != null &&
-                  `Service hours: ${dto.bookedServiceHours}h`,
-                dto.greenbusPricingRuleId &&
-                  `Rule: ${dto.greenbusPricingRuleId}`,
-              ]
-                .filter(Boolean)
-                .join(' · '),
-            }
-          : {}),
-      },
-      include: BOOKING_INCLUDE,
+    const booking = await this.prisma.$transaction(async (tx) => {
+      if (serviceType === ServiceType.SHUTTLE_BUS) {
+        await this.assertShuttleBusAvailableForDate(dto.departureDate, tx);
+      }
+      return tx.booking.create({
+        data: {
+          bookingReference: generateBookingReference('ECO'),
+          userId,
+          guestSessionId,
+          guestEmail: dto.guestEmail,
+          guestName: dto.guestName,
+          guestPhone: dto.guestPhone,
+          tripType: dto.tripType,
+          serviceType,
+          rideMode,
+          fromLocation: dto.fromLocation,
+          toLocation: dto.toLocation,
+          fromCode: dto.fromCode,
+          toCode: dto.toCode,
+          fromCity: dto.fromCity,
+          toCity: dto.toCity,
+          fromLatitude: dto.fromLatitude,
+          fromLongitude: dto.fromLongitude,
+          toLatitude: dto.toLatitude,
+          toLongitude: dto.toLongitude,
+          distance: dto.distance,
+          departureDate: new Date(dto.departureDate),
+          returnDate: dto.returnDate ? new Date(dto.returnDate) : null,
+          departureTime: dto.departureTime,
+          returnTime: dto.returnTime,
+          passengers: dto.passengerDetails.length,
+          passengerDetails:
+            dto.passengerDetails as unknown as Prisma.InputJsonValue,
+          price: Number(dto.price),
+          currency: dto.currency || Currency.RWF,
+          status: BookingStatus.PENDING,
+          ...(dto.pricingPackageLabel || dto.greenbusPricingRuleId
+            ? {
+                requestMessage: [
+                  dto.pricingPackageLabel &&
+                    `Package: ${dto.pricingPackageLabel}`,
+                  dto.bookedServiceHours != null &&
+                    `Service hours: ${dto.bookedServiceHours}h`,
+                  dto.greenbusPricingRuleId &&
+                    `Rule: ${dto.greenbusPricingRuleId}`,
+                ]
+                  .filter(Boolean)
+                  .join(' · '),
+              }
+            : {}),
+        },
+        include: BOOKING_INCLUDE,
+      });
     });
 
     // Fire-and-forget emails
@@ -400,41 +466,46 @@ export class BookingService {
     const summary = this.calculatePassengerSummary(dto.passengerDetails);
     const summaryText = `Adults: ${summary.adultCount}\nChildren: ${summary.childCount}\nInfants: ${summary.infantCount}\nSeniors: ${summary.seniorCount}\nNeeds Assistance: ${summary.requiresAssistanceCount}`;
 
-    const pendingBooking = await this.prisma.booking.create({
-      data: {
-        bookingReference: requestId,
-        userId,
-        guestSessionId,
-        guestEmail: customerEmail,
-        guestName: customerName,
-        guestPhone: customerPhone,
-        tripType: dto.tripType,
-        serviceType,
-        rideMode,
-        fromLocation: dto.fromLocation,
-        toLocation: dto.toLocation,
-        fromCode: dto.fromCode,
-        toCode: dto.toCode,
-        fromCity: dto.fromCity,
-        toCity: dto.toCity,
-        fromLatitude: dto.fromLatitude,
-        fromLongitude: dto.fromLongitude,
-        toLatitude: dto.toLatitude,
-        toLongitude: dto.toLongitude,
-        distance: String(distance),
-        requestMessage: dto.message,
-        departureDate: new Date(dto.departureDate),
-        returnDate: dto.returnDate ? new Date(dto.returnDate) : null,
-        departureTime: dto.departureTime,
-        returnTime: dto.returnTime,
-        passengers: dto.passengerDetails.length,
-        passengerDetails:
-          dto.passengerDetails as unknown as Prisma.InputJsonValue,
-        price: 0,
-        currency: dto.currency || Currency.RWF,
-        status: BookingStatus.PENDING,
-        adminNotes: `LONG_DISTANCE: ${distance} km — awaiting admin response`,
-      },
+    const pendingBooking = await this.prisma.$transaction(async (tx) => {
+      if (serviceType === ServiceType.SHUTTLE_BUS) {
+        await this.assertShuttleBusAvailableForDate(dto.departureDate, tx);
+      }
+      return tx.booking.create({
+        data: {
+          bookingReference: requestId,
+          userId,
+          guestSessionId,
+          guestEmail: customerEmail,
+          guestName: customerName,
+          guestPhone: customerPhone,
+          tripType: dto.tripType,
+          serviceType,
+          rideMode,
+          fromLocation: dto.fromLocation,
+          toLocation: dto.toLocation,
+          fromCode: dto.fromCode,
+          toCode: dto.toCode,
+          fromCity: dto.fromCity,
+          toCity: dto.toCity,
+          fromLatitude: dto.fromLatitude,
+          fromLongitude: dto.fromLongitude,
+          toLatitude: dto.toLatitude,
+          toLongitude: dto.toLongitude,
+          distance: String(distance),
+          requestMessage: dto.message,
+          departureDate: new Date(dto.departureDate),
+          returnDate: dto.returnDate ? new Date(dto.returnDate) : null,
+          departureTime: dto.departureTime,
+          returnTime: dto.returnTime,
+          passengers: dto.passengerDetails.length,
+          passengerDetails:
+            dto.passengerDetails as unknown as Prisma.InputJsonValue,
+          price: 0,
+          currency: dto.currency || Currency.RWF,
+          status: BookingStatus.PENDING,
+          adminNotes: `LONG_DISTANCE: ${distance} km — awaiting admin response`,
+        },
+      });
     });
 
     const {

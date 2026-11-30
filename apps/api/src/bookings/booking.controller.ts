@@ -100,6 +100,15 @@ export class BookingController {
 
   // ─── Read ──────────────────────────────────────────────────────────────────
 
+  @Get('check-availability')
+  @Public()
+  @ApiOperation({
+    summary: 'Greenbus daily fleet availability for a departure date',
+  })
+  checkShuttleAvailability(@Query('departureDate') departureDate: string) {
+    return this.bookingService.getShuttleDayAvailability(departureDate);
+  }
+
   @Get()
   @UseGuards(AuthGuard, RolesGuard)
   @Roles(UserRole.ADMIN)

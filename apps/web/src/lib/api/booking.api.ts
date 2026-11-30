@@ -171,9 +171,9 @@ export const bookingApi = {
   getPopularRoutes: (limit = 6) =>
     apiClient.get<PopularRoute[]>(`/bookings/popular-routes?limit=${limit}`),
 
-  checkAvailability: (departureDate: string, route: string) =>
+  checkAvailability: (departureDate: string, _route?: string) =>
     apiClient.get<AvailabilityResponse>(
-      `/bookings/check-availability?departureDate=${departureDate}&route=${encodeURIComponent(route)}`,
+      `/bookings/check-availability?departureDate=${encodeURIComponent(departureDate)}`,
     ),
 
   sendGuestMessage: (

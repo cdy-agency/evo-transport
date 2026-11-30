@@ -45,6 +45,7 @@ import { Accessibility } from 'lucide-react';
 import { useAuth } from '@/lib/auth/auth-context';
 import {
   useCreateBooking,
+  useShuttleDayAvailability,
   mapFormToBookingRequest,
   buildPassengerDetails,
 } from '@/hooks/useBooking';
@@ -292,6 +293,15 @@ function BookingPageInner() {
     rideMode,
   });
   const { data: greenbusRules } = useGreenbusLaunchPricing();
+  const { data: shuttleAvailability } = useShuttleDayAvailability(
+    departureDateIso,
+    serviceType === 'SHUTTLE_BUS',
+  );
+
+  const shuttleDayFull =
+    serviceType === 'SHUTTLE_BUS' &&
+    shuttleAvailability != null &&
+    !shuttleAvailability.available;
 
   const busConfigurations = useMemo(() => {
     if (serviceType !== 'SHUTTLE_BUS' || !greenbusRules?.length) return [];
@@ -478,6 +488,15 @@ function BookingPageInner() {
     if (!selectedRoute) return;
     setBookingFocusHighlight(null);
 
+    if (shuttleDayFull) {
+      toast.error(
+        'No buses available',
+        `All Greenbus vehicles are booked for ${format(departureDate, 'PPP')}.`,
+      );
+      focusInvalidSection('package');
+      return;
+    }
+
     const busPackageInvalid =
       serviceType === 'SHUTTLE_BUS' &&
       greenbusRules?.length &&
@@ -603,6 +622,27 @@ function BookingPageInner() {
             className="grid lg:grid-cols-[1fr_minmax(280px,360px)] gap-6 lg:gap-8 xl:gap-10 items-start"
           >
             <div className="min-w-0">
+              {serviceType === 'SHUTTLE_BUS' && shuttleDayFull ? (
+                <div className="mb-4 flex gap-3 rounded-xl border border-destructive/30 bg-destructive/5 px-4 py-3 text-sm text-destructive">
+                  <AlertTriangle className="size-4 shrink-0 mt-0.5" />
+                  <p>
+                    All {shuttleAvailability?.capacity ?? 2} Greenbus vehicles are
+                    already booked on {format(departureDate, 'EEE, d MMM yyyy')}. Please
+                    choose another date.
+                  </p>
+                </div>
+              ) : null}
+              {serviceType === 'SHUTTLE_BUS' &&
+              shuttleAvailability &&
+              !shuttleDayFull ? (
+                <p className="mb-4 text-xs text-muted-foreground">
+                  {shuttleAvailability.remainingBuses ??
+                    shuttleAvailability.remainingSpots}{' '}
+                  of {shuttleAvailability.capacity} bus
+                  {shuttleAvailability.capacity === 1 ? '' : 'es'} still available on
+                  this date.
+                </p>
+              ) : null}
               {serviceType === 'SHUTTLE_BUS' ? (
                 <BookingShuttleCheckoutCard
                   fromLocation={fromLocation}
@@ -1170,6 +1210,7 @@ function BookingPageInner() {
                   routeDistance={routeDistance}
                   isLongDistance={isLongDistanceRoute}
                   isPending={createBooking.isPending}
+                  confirmDisabled={shuttleDayFull}
                   onConfirm={handleBooking}
                   isPrivateCar={isPrivateCar}
                   isSharedGreentaxi={isSharedGreentaxi}

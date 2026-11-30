@@ -35,6 +35,7 @@ type BookingSummaryPanelProps = {
   routeDistance?: number;
   isLongDistance?: boolean;
   isPending: boolean;
+  confirmDisabled?: boolean;
   onConfirm: () => void;
   isPrivateCar: boolean;
   isSharedGreentaxi: boolean;
@@ -58,6 +59,7 @@ export function BookingSummaryPanel({
   routeDistance,
   isLongDistance,
   isPending,
+  confirmDisabled = false,
   onConfirm,
   isPrivateCar,
   isSharedGreentaxi,
@@ -123,9 +125,13 @@ export function BookingSummaryPanel({
           size="lg"
           className="w-full h-12 rounded-xl text-base font-bold shadow-md"
           onClick={onConfirm}
-          disabled={isPending}
+          disabled={isPending || confirmDisabled}
         >
-          {isPending ? 'Processing…' : 'Confirm & book'}
+          {confirmDisabled && !isPending
+            ? 'No buses left this day'
+            : isPending
+              ? 'Processing…'
+              : 'Confirm & book'}
         </Button>
         <p className="text-[11px] text-center text-muted-foreground mt-3 leading-relaxed">
           Prices excl. VAT · Brussels time where applicable.
